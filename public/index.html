@@ -45,6 +45,10 @@
   .msg.err { background: #f7e3e3; color: var(--err); }
   .fase-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 16px; }
   .fase-grid .check { margin: 0; }
+  .anders { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+  .anders .check { margin: 0; white-space: nowrap; }
+  .anders input[type=text] { flex: 1; min-width: 200px; }
+  .anders input:disabled { background: #f1f0eb; }
   .toolbar select { font: inherit; padding: 9px 10px; border: 1px solid #b9b5aa; border-radius: 8px; background: #fff; }
   .hp { position: absolute; left: -9999px; }
   .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
@@ -115,6 +119,11 @@
         <legend>Waar in het proces grijpt het in? *</legend>
         <p class="hint" style="margin-top:0">Kies alle fases die van toepassing zijn.</p>
         <div id="fase-list" class="fase-grid"></div>
+        <div class="anders">
+          <label class="check"><input type="checkbox" id="fase-anders"> Anders, namelijk:</label>
+          <label for="fase-anders-tekst" class="hp">Andere fase</label>
+          <input type="text" id="fase-anders-tekst" maxlength="80" autocomplete="off" disabled>
+        </div>
       </fieldset>
 
       <fieldset>
@@ -237,6 +246,15 @@ document.getElementById("fase-list").innerHTML = FASES.map((f, i) =>
   `<label class="check"><input type="checkbox" name="fase" value="${esc(f)}" id="fase-${i}"> ${esc(f)}</label>`).join("");
 document.getElementById("fase-filter").innerHTML += FASES.map((f) => `<option>${esc(f)}</option>`).join("");
 document.getElementById("fase-filter").addEventListener("change", renderMatrix);
+const andersBox = document.getElementById("fase-anders"), andersTekst = document.getElementById("fase-anders-tekst");
+andersBox.addEventListener("change", () => { andersTekst.disabled = !andersBox.checked; if (andersBox.checked) andersTekst.focus(); });
+andersTekst.addEventListener("input", () => { andersBox.checked = !!andersTekst.value.trim() || andersBox.checked; });
+function vulFaseFilter() {
+  const extra = [...new Set(data.flatMap((d) => d.fases || []))].filter((f) => !FASES.includes(f)).sort((a, b) => a.localeCompare(b, "nl"));
+  const sel = document.getElementById("fase-filter"), huidig = sel.value;
+  sel.innerHTML = '<option value="">Alle fases</option>' + [...FASES, ...extra].map((f) => `<option>${esc(f)}</option>`).join("");
+  sel.value = huidig;
+}
 
 // ---------- Data ----------
 async function load() {
@@ -246,6 +264,7 @@ async function load() {
     data = await r.json();
   } catch { data = []; }
   refreshDatalists();
+  vulFaseFilter();
   if (!document.getElementById("matrix").hidden) renderMatrix();
 }
 
@@ -257,7 +276,8 @@ document.getElementById("form").addEventListener("submit", async (e) => {
   const payload = {
     naam: document.getElementById("naam").value,
     uitleg: document.getElementById("uitleg").value,
-    fases: [...document.querySelectorAll('input[name="fase"]:checked')].map((c) => c.value),
+    fases: [...document.querySelectorAll('input[name="fase"]:checked')].map((c) => c.value)
+      .concat(andersBox.checked && andersTekst.value.trim() ? [andersTekst.value.trim()] : []),
     stakeholders: [...document.querySelectorAll(".sh-row")].map((r) => ({
       abstract: r.querySelector(".sh-a").value, concreet: r.querySelector(".sh-c").value,
     })).filter((s) => s.abstract.trim()),
@@ -273,7 +293,8 @@ document.getElementById("form").addEventListener("submit", async (e) => {
   const fouten = [];
   if (!payload.naam.trim()) fouten.push("de naam van de interventie");
   if (!payload.uitleg.trim()) fouten.push("de uitleg");
-  if (!payload.fases.length) fouten.push("minstens één fase");
+  if (andersBox.checked && !andersTekst.value.trim()) fouten.push("de andere fase (of vink Anders uit)");
+  else if (!payload.fases.length) fouten.push("minstens één fase");
   if (!payload.stakeholders.length) fouten.push("minstens één stakeholder (algemeen)");
   if (payload.contact.toestemming && !payload.contact.email.trim()) fouten.push("je e-mailadres (je gaf toestemming voor contact)");
   if (fouten.length) {
@@ -290,6 +311,7 @@ document.getElementById("form").addEventListener("submit", async (e) => {
     msg.className = "msg ok";
     msg.textContent = "Dank je! De interventie staat in de matrix.";
     e.target.reset();
+    andersTekst.disabled = true;
     document.getElementById("sh-list").innerHTML = "";
     addStakeholderRow();
     await load();
