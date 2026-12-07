@@ -4,73 +4,99 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Interventiematrix woningbouw</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
+  /* Huisstijl De Bouwcampus: blauw #199BD8 / #009EE0, grijs #616769, Avenir Next (Nunito Sans als vervanger) */
   :root {
-    --bg: #f6f5f1; --card: #fff; --ink: #1c1f24; --muted: #5b6270;
-    --line: #d9d6cd; --accent: #1f5c4a; --accent-soft: #e3efe9; --err: #a12a2a;
-    --radius: 10px;
+    --blue: #199bd8; --blue-dark: #0b6fa3; --blue-head: #009ee0; --blue-soft: #e6f4fb;
+    --grey: #616769; --ink: #111; --muted: #616769; --line: #dfe3e5; --bg: #f8f8f8; --card: #fff;
+    --err: #b3261e; --radius: 4px;
+    --font: "Avenir Next", "AvenirNext", "Nunito Sans", "Segoe UI", Arial, sans-serif;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
-  a { color: var(--accent); }
-  header { background: var(--accent); color: #fff; padding: 28px 20px 0; }
-  header .wrap { max-width: 980px; margin: 0 auto; }
-  h1 { margin: 0 0 4px; font-size: 1.7rem; }
-  header p { margin: 0 0 20px; opacity: .9; }
-  nav { display: flex; gap: 4px; flex-wrap: wrap; }
-  nav button { font: inherit; border: 0; padding: 10px 16px; border-radius: var(--radius) var(--radius) 0 0; background: rgba(255,255,255,.15); color: #fff; cursor: pointer; }
-  nav button[aria-selected="true"] { background: var(--bg); color: var(--ink); font-weight: 600; }
-  main { max-width: 980px; margin: 0 auto; padding: 24px 20px 60px; }
+  body { margin: 0; font: 17px/1.6 var(--font); color: var(--ink); background: var(--bg); }
+  a { color: var(--blue-dark); }
+  .topbar { background: #fff; border-bottom: 1px solid var(--line); }
+  .topbar { padding: 0 20px; }
+  .topbar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; }
+  .topbar img { height: 58px; width: auto; display: block; }
+  .topbar .tagline { color: var(--grey); font-size: .85rem; text-transform: uppercase; letter-spacing: .08em; text-align: right; }
+  .wrap { max-width: 1040px; margin: 0 auto; }
+  .hero { position: relative; overflow: hidden; background: var(--blue); color: #fff; padding: 36px 20px 0; }
+  .hero::after { /* ruitjesmotief zoals in de DBC-documenten */
+    content: ""; position: absolute; right: 0; top: 0; width: 300px; height: 100%; opacity: .25; pointer-events: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M28 6l13 13-13 13-13-13z' fill='%23fff'/%3E%3C/svg%3E");
+    -webkit-mask-image: linear-gradient(to left, #000 20%, transparent); mask-image: linear-gradient(to left, #000 20%, transparent);
+  }
+  .hero .wrap { position: relative; z-index: 1; }
+  h1 { margin: 0 0 6px; font-size: 2.1rem; font-weight: 800; line-height: 1.15; }
+  .hero p { margin: 0 0 26px; font-size: 1.1rem; max-width: 640px; opacity: .95; }
+  nav { display: flex; gap: 2px; flex-wrap: wrap; }
+  nav button { font: inherit; font-weight: 600; border: 0; padding: 12px 20px; border-radius: 0; background: rgba(255,255,255,.16); color: #fff; cursor: pointer; }
+  nav button:hover { background: rgba(255,255,255,.28); }
+  nav button[aria-selected="true"] { background: var(--bg); color: var(--blue-head); }
+  main { max-width: 1080px; margin: 0 auto; padding: 32px 20px 60px; }
   section[hidden] { display: none; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; margin-bottom: 18px; }
-  h2 { margin-top: 0; font-size: 1.3rem; }
-  label { display: block; font-weight: 600; margin-bottom: 4px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-top: 4px solid var(--blue); border-radius: var(--radius); padding: 26px; margin-bottom: 20px; }
+  h2 { margin-top: 0; font-size: 1.55rem; font-weight: 800; color: var(--blue-head); }
+  label { display: block; font-weight: 700; margin-bottom: 4px; }
   .hint { display: block; font-weight: 400; color: var(--muted); font-size: .92rem; }
-  input[type=text], input[type=email], textarea { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid #b9b5aa; border-radius: 8px; background: #fff; }
+  input[type=text], input[type=email], textarea { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid #b8c0c4; border-radius: var(--radius); background: #fff; }
   textarea { min-height: 130px; resize: vertical; }
-  input:focus, textarea:focus, button:focus-visible { outline: 3px solid #8cc2ae; outline-offset: 1px; }
+  input:focus, textarea:focus, select:focus, button:focus-visible, tr:focus-visible { outline: 3px solid #8fd0f0; outline-offset: 1px; }
   .field { margin-bottom: 18px; }
-  fieldset { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; margin: 0 0 18px; }
-  legend { font-weight: 600; padding: 0 6px; }
+  fieldset { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 18px 18px; margin: 0 0 20px; }
+  legend { font-weight: 800; color: var(--blue-head); padding: 0 6px; }
   .sh-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; margin-bottom: 10px; }
-  .sh-row label { font-weight: 500; font-size: .92rem; }
-  @media (max-width: 620px) { .sh-row { grid-template-columns: 1fr; } }
-  .btn { font: inherit; font-weight: 600; border: 0; border-radius: 8px; padding: 11px 18px; background: var(--accent); color: #fff; cursor: pointer; }
-  .btn.secondary { background: var(--accent-soft); color: var(--accent); }
-  .btn.ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); padding: 9px 12px; }
+  .sh-row label { font-weight: 600; font-size: .92rem; }
+  @media (max-width: 620px) { .sh-row { grid-template-columns: 1fr; } .topbar .tagline { display: none; } h1 { font-size: 1.7rem; } }
+  .btn { font: inherit; font-weight: 700; border: 0; border-radius: var(--radius); padding: 11px 22px; background: var(--blue); color: #fff; cursor: pointer; }
+  .btn:hover { background: var(--blue-dark); }
+  .btn.secondary { background: var(--blue-soft); color: var(--blue-dark); }
+  .btn.ghost { background: #fff; color: var(--grey); border: 1px solid var(--line); padding: 9px 14px; }
   .check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; }
-  .check input { width: 20px; height: 20px; margin-top: 3px; }
-  .msg { padding: 12px 14px; border-radius: 8px; margin-top: 14px; }
-  .msg.ok { background: var(--accent-soft); color: var(--accent); }
-  .msg.err { background: #f7e3e3; color: var(--err); }
+  .check input { width: 20px; height: 20px; margin-top: 3px; accent-color: var(--blue); }
+  .msg { padding: 12px 14px; border-radius: var(--radius); margin-top: 14px; }
+  .msg:empty { display: none; }
+  .msg.ok { background: var(--blue-soft); color: var(--blue-dark); }
+  .msg.err { background: #fbe9e7; color: var(--err); }
   .fase-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 16px; }
   .fase-grid .check { margin: 0; }
   .anders { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
   .anders .check { margin: 0; white-space: nowrap; }
   .anders input[type=text] { flex: 1; min-width: 200px; }
-  .anders input:disabled { background: #f1f0eb; }
-  .toolbar select { font: inherit; padding: 9px 10px; border: 1px solid #b9b5aa; border-radius: 8px; background: #fff; }
+  .anders input:disabled { background: #f1f3f4; }
+  .toolbar select { font: inherit; padding: 9px 10px; border: 1px solid #b8c0c4; border-radius: var(--radius); background: #fff; }
   .hp { position: absolute; left: -9999px; }
   .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
   .toolbar input { max-width: 320px; }
   .matrix-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
   table { border-collapse: collapse; width: 100%; font-size: .95rem; }
   th, td { border-bottom: 1px solid var(--line); padding: 10px 12px; text-align: left; vertical-align: top; }
-  thead th { background: #efede6; position: sticky; top: 0; white-space: nowrap; }
+  thead th { background: var(--grey); color: #fff; font-weight: 700; position: sticky; top: 0; white-space: nowrap; }
   th.row-head { min-width: 220px; }
+  tbody th { color: var(--blue-dark); }
   td.cell { text-align: center; }
-  .dot { display: inline-block; background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 2px 10px; font-size: .85rem; }
+  .dot { display: inline-block; background: var(--blue-soft); color: var(--blue-dark); border-radius: 999px; padding: 2px 10px; font-size: .85rem; font-weight: 600; }
   tr.int-row { cursor: pointer; }
-  tr.int-row:hover { background: #fafaf7; }
-  tr.detail td { background: #fafaf7; }
-  .tag { display: inline-block; background: #efede6; border-radius: 6px; padding: 2px 8px; margin: 2px 4px 2px 0; font-size: .88rem; }
+  tr.int-row:hover { background: #f3f9fd; }
+  tr.detail td { background: #f3f9fd; }
+  .tag { display: inline-block; background: #eef0f1; color: #333; border-radius: var(--radius); padding: 2px 8px; margin: 2px 4px 2px 0; font-size: .86rem; }
   .empty { color: var(--muted); padding: 20px; }
-  ul.steps { padding-left: 20px; }
+  ul.steps { padding-left: 0; list-style: none; }
+  ul.steps li { position: relative; padding-left: 26px; margin-bottom: 6px; }
+  ul.steps li::before { content: ""; position: absolute; left: 4px; top: .55em; width: 9px; height: 9px; background: var(--blue); transform: rotate(45deg); }
+  footer { text-align: center; color: var(--grey); font-size: .85rem; padding: 0 20px 30px; }
 </style>
 </head>
 <body>
 <header>
-  <div class="wrap">
+  <div class="topbar"><div class="wrap">
+    <a href="https://debouwcampus.nl" target="_blank" rel="noopener"><img src="/logo-de-bouwcampus.svg" alt="De Bouwcampus" width="135" height="46"></a>
+    <span class="tagline">Innovatie- en Opschalingsprogramma Woningbouw</span>
+  </div></div>
+  <div class="hero"><div class="wrap">
     <h1>Interventiematrix woningbouw</h1>
     <p>Wat doen we allemaal om sneller woningen te bouwen, en voor wie?</p>
     <nav role="tablist" aria-label="Onderdelen">
@@ -78,7 +104,7 @@
       <button role="tab" id="tab-toevoegen" aria-controls="toevoegen" aria-selected="false">Interventie toevoegen</button>
       <button role="tab" id="tab-matrix" aria-controls="matrix" aria-selected="false">Bekijk de matrix</button>
     </nav>
-  </div>
+  </div></div>
 </header>
 
 <main>
@@ -169,6 +195,8 @@
     <div class="matrix-wrap" id="matrix-wrap"><p class="empty">Laden...</p></div>
   </section>
 </main>
+
+<footer>Een initiatief van <a href="https://debouwcampus.nl" target="_blank" rel="noopener">De Bouwcampus</a> binnen het IOP</footer>
 
 <datalist id="dl-abstract"></datalist>
 
