@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interventiematrix woningbouw</title>
+<style>
+  :root {
+    --bg: #f6f5f1; --card: #fff; --ink: #1c1f24; --muted: #5b6270;
+    --line: #d9d6cd; --accent: #1f5c4a; --accent-soft: #e3efe9; --err: #a12a2a;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  a { color: var(--accent); }
+  header { background: var(--accent); color: #fff; padding: 28px 20px 0; }
+  header .wrap { max-width: 980px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 1.7rem; }
+  header p { margin: 0 0 20px; opacity: .9; }
+  nav { display: flex; gap: 4px; flex-wrap: wrap; }
+  nav button { font: inherit; border: 0; padding: 10px 16px; border-radius: var(--radius) var(--radius) 0 0; background: rgba(255,255,255,.15); color: #fff; cursor: pointer; }
+  nav button[aria-selected="true"] { background: var(--bg); color: var(--ink); font-weight: 600; }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 20px 60px; }
+  section[hidden] { display: none; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; margin-bottom: 18px; }
+  h2 { margin-top: 0; font-size: 1.3rem; }
+  label { display: block; font-weight: 600; margin-bottom: 4px; }
+  .hint { display: block; font-weight: 400; color: var(--muted); font-size: .92rem; }
+  input[type=text], input[type=email], textarea { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid #b9b5aa; border-radius: 8px; background: #fff; }
+  textarea { min-height: 130px; resize: vertical; }
+  input:focus, textarea:focus, button:focus-visible { outline: 3px solid #8cc2ae; outline-offset: 1px; }
+  .field { margin-bottom: 18px; }
+  fieldset { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; margin: 0 0 18px; }
+  legend { font-weight: 600; padding: 0 6px; }
+  .sh-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; margin-bottom: 10px; }
+  .sh-row label { font-weight: 500; font-size: .92rem; }
+  @media (max-width: 620px) { .sh-row { grid-template-columns: 1fr; } }
+  .btn { font: inherit; font-weight: 600; border: 0; border-radius: 8px; padding: 11px 18px; background: var(--accent); color: #fff; cursor: pointer; }
+  .btn.secondary { background: var(--accent-soft); color: var(--accent); }
+  .btn.ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); padding: 9px 12px; }
+  .check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; }
+  .check input { width: 20px; height: 20px; margin-top: 3px; }
+  .msg { padding: 12px 14px; border-radius: 8px; margin-top: 14px; }
+  .msg.ok { background: var(--accent-soft); color: var(--accent); }
+  .msg.err { background: #f7e3e3; color: var(--err); }
+  .fase-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 16px; }
+  .fase-grid .check { margin: 0; }
+  .toolbar select { font: inherit; padding: 9px 10px; border: 1px solid #b9b5aa; border-radius: 8px; background: #fff; }
+  .hp { position: absolute; left: -9999px; }
+  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .toolbar input { max-width: 320px; }
+  .matrix-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
+  table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+  th, td { border-bottom: 1px solid var(--line); padding: 10px 12px; text-align: left; vertical-align: top; }
+  thead th { background: #efede6; position: sticky; top: 0; white-space: nowrap; }
+  th.row-head { min-width: 220px; }
+  td.cell { text-align: center; }
+  .dot { display: inline-block; background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 2px 10px; font-size: .85rem; }
+  tr.int-row { cursor: pointer; }
+  tr.int-row:hover { background: #fafaf7; }
+  tr.detail td { background: #fafaf7; }
+  .tag { display: inline-block; background: #efede6; border-radius: 6px; padding: 2px 8px; margin: 2px 4px 2px 0; font-size: .88rem; }
+  .empty { color: var(--muted); padding: 20px; }
+  ul.steps { padding-left: 20px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Interventiematrix woningbouw</h1>
+    <p>Wat doen we allemaal om sneller woningen te bouwen, en voor wie?</p>
+    <nav role="tablist" aria-label="Onderdelen">
+      <button role="tab" id="tab-over" aria-controls="over" aria-selected="true">Waarom deze tool</button>
+      <button role="tab" id="tab-toevoegen" aria-controls="toevoegen" aria-selected="false">Interventie toevoegen</button>
+      <button role="tab" id="tab-matrix" aria-controls="matrix" aria-selected="false">Bekijk de matrix</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section id="over" role="tabpanel" aria-labelledby="tab-over">
+    <div class="card">
+      <h2>Waarom deze tool?</h2>
+      <p>Er lopen veel initiatieven om het woningbouwproces te versnellen: programma's, pilots, standaarden, regelingen en werkwijzen. Vaak weten we niet goed van elkaar wat er loopt, voor wie het bedoeld is en waar het elkaar raakt.</p>
+      <p>Deze matrix brengt dat in beeld. Zo zie je snel:</p>
+      <ul class="steps">
+        <li>welke interventies er al zijn en wat ze doen;</li>
+        <li>op welke partijen ze invloed hebben, van algemeen (bijv. <em>Gemeente</em>) tot concreet (bijv. <em>plantoetser</em>);</li>
+        <li>waar interventies overlappen of elkaar kunnen versterken;</li>
+        <li>wie je kunt benaderen voor meer informatie.</li>
+      </ul>
+      <p>Het doel is synergie: minder dubbel werk, meer samenwerking.</p>
+      <p><button class="btn" data-goto="toevoegen">Voeg een interventie toe</button></p>
+    </div>
+  </section>
+
+  <section id="toevoegen" role="tabpanel" aria-labelledby="tab-toevoegen" hidden>
+    <form class="card" id="form" novalidate>
+      <h2>Interventie toevoegen</h2>
+      <p class="hint">Velden met * zijn verplicht. Invullen kost ongeveer 3 minuten.</p>
+
+      <div class="field">
+        <label for="naam">Naam van de interventie *</label>
+        <input type="text" id="naam" name="naam" required maxlength="200" autocomplete="off">
+      </div>
+
+      <div class="field">
+        <label for="uitleg">Uitleg *
+          <span class="hint">Wat houdt het in en wat wil het bereiken?</span>
+        </label>
+        <textarea id="uitleg" name="uitleg" required maxlength="4000"></textarea>
+      </div>
+
+      <fieldset>
+        <legend>Waar in het proces grijpt het in? *</legend>
+        <p class="hint" style="margin-top:0">Kies alle fases die van toepassing zijn.</p>
+        <div id="fase-list" class="fase-grid"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Voor wie is het / op wie heeft het invloed? *</legend>
+        <p class="hint" style="margin-top:0">Kies een bestaande partij uit de lijst of typ een nieuwe. <strong>Algemeen</strong> is het type partij, <strong>concreet</strong> is de rol of persoon daarbinnen.</p>
+        <div id="sh-list"></div>
+        <button type="button" class="btn secondary" id="sh-add">+ Nog een stakeholder</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>Contact</legend>
+        <div class="field">
+          <label for="c-naam">Je naam</label>
+          <input type="text" id="c-naam" maxlength="150" autocomplete="name">
+        </div>
+        <div class="field">
+          <label for="c-org">Organisatie</label>
+          <input type="text" id="c-org" maxlength="150" autocomplete="organization">
+        </div>
+        <div class="field">
+          <label for="c-email">E-mail <span class="hint">Wordt niet openbaar getoond.</span></label>
+          <input type="email" id="c-email" maxlength="200" autocomplete="email">
+        </div>
+        <label class="check"><input type="checkbox" id="c-ok"> Je mag contact met me opnemen voor meer informatie over deze interventie. Mijn naam en organisatie mogen dan bij de interventie getoond worden.</label>
+      </fieldset>
+
+      <div class="hp" aria-hidden="true"><label for="website">Laat leeg</label><input type="text" id="website" tabindex="-1" autocomplete="off"></div>
+
+      <button class="btn" type="submit" id="submit">Versturen</button>
+      <div id="form-msg" role="status" aria-live="polite"></div>
+    </form>
+  </section>
+
+  <section id="matrix" role="tabpanel" aria-labelledby="tab-matrix" hidden>
+    <div class="toolbar">
+      <label for="zoek" class="hp">Zoeken</label>
+      <input type="text" id="zoek" placeholder="Zoek op interventie of stakeholder">
+      <label for="fase-filter" class="hp">Filter op fase</label>
+      <select id="fase-filter"><option value="">Alle fases</option></select>
+      <button class="btn ghost" id="refresh" type="button">Vernieuwen</button>
+    </div>
+    <p class="hint">Klik op een interventie voor de uitleg en het contact.</p>
+    <div class="matrix-wrap" id="matrix-wrap"><p class="empty">Laden...</p></div>
+  </section>
+</main>
+
+<datalist id="dl-abstract"></datalist>
+
+<script>
+const API = "/api/interventies";
+const BASIS = ["Gemeente", "Provincie", "Rijk", "Woningcorporatie", "Ontwikkelaar", "Bouwbedrijf", "Toeleverancier", "Ontwerper / architect", "Kwaliteitsborger", "Omgevingsdienst", "Netbeheerder", "Bewoners", "Kennisinstelling", "Financier"];
+const FASES = ["Initiatief en locatiekeuze", "Ruimtelijke planvorming / omgevingsplan", "Ontwerp en engineering", "Vergunningverlening en toetsing", "Aanbesteding en contractering", "Financiering", "Productie en realisatie", "Oplevering en beheer", "Procesbreed"];
+let data = [];
+let shCount = 0;
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const norm = (s) => s.trim().toLowerCase();
+
+// ---------- Tabs ----------
+const tabs = [...document.querySelectorAll('[role="tab"]')];
+function show(id) {
+  tabs.forEach((t) => {
+    const on = t.getAttribute("aria-controls") === id;
+    t.setAttribute("aria-selected", on);
+    document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+  });
+  history.replaceState(null, "", "#" + id);
+  if (id === "matrix") renderMatrix();
+}
+tabs.forEach((t) => t.addEventListener("click", () => show(t.getAttribute("aria-controls"))));
+document.querySelectorAll("[data-goto]").forEach((b) => b.addEventListener("click", () => show(b.dataset.goto)));
+
+// ---------- Stakeholder-suggesties ----------
+function abstractOptions() {
+  const map = new Map();
+  [...BASIS, ...data.flatMap((d) => d.stakeholders.map((s) => s.abstract))].forEach((a) => {
+    if (a && !map.has(norm(a))) map.set(norm(a), a);
+  });
+  return [...map.values()].sort((a, b) => a.localeCompare(b, "nl"));
+}
+function concreetOptions(abstract) {
+  const set = new Map();
+  data.flatMap((d) => d.stakeholders)
+    .filter((s) => s.concreet && (!abstract || norm(s.abstract) === norm(abstract)))
+    .forEach((s) => set.set(norm(s.concreet), s.concreet));
+  return [...set.values()].sort((a, b) => a.localeCompare(b, "nl"));
+}
+function refreshDatalists() {
+  document.getElementById("dl-abstract").innerHTML = abstractOptions().map((o) => `<option value="${esc(o)}">`).join("");
+  document.querySelectorAll(".sh-row").forEach(updateConcreetList);
+}
+function updateConcreetList(row) {
+  const a = row.querySelector(".sh-a").value;
+  row.querySelector("datalist").innerHTML = concreetOptions(a).map((o) => `<option value="${esc(o)}">`).join("");
+}
+
+function addStakeholderRow() {
+  const i = ++shCount;
+  const row = document.createElement("div");
+  row.className = "sh-row";
+  row.innerHTML = `
+    <div><label for="sh-a-${i}">Algemeen (bijv. Gemeente)</label>
+      <input type="text" class="sh-a" id="sh-a-${i}" list="dl-abstract" maxlength="100" autocomplete="off"></div>
+    <div><label for="sh-c-${i}">Concreet (bijv. plantoetser)</label>
+      <input type="text" class="sh-c" id="sh-c-${i}" list="dl-c-${i}" maxlength="150" autocomplete="off">
+      <datalist id="dl-c-${i}"></datalist></div>
+    <button type="button" class="btn ghost" aria-label="Verwijder deze stakeholder">Verwijder</button>`;
+  row.querySelector(".sh-a").addEventListener("input", () => updateConcreetList(row));
+  row.querySelector("button").addEventListener("click", () => {
+    if (document.querySelectorAll(".sh-row").length > 1) row.remove();
+  });
+  document.getElementById("sh-list").appendChild(row);
+  updateConcreetList(row);
+  return row;
+}
+document.getElementById("sh-add").addEventListener("click", () => addStakeholderRow().querySelector(".sh-a").focus());
+
+// ---------- Fases ----------
+document.getElementById("fase-list").innerHTML = FASES.map((f, i) =>
+  `<label class="check"><input type="checkbox" name="fase" value="${esc(f)}" id="fase-${i}"> ${esc(f)}</label>`).join("");
+document.getElementById("fase-filter").innerHTML += FASES.map((f) => `<option>${esc(f)}</option>`).join("");
+document.getElementById("fase-filter").addEventListener("change", renderMatrix);
+
+// ---------- Data ----------
+async function load() {
+  try {
+    const r = await fetch(API);
+    if (!r.ok) throw new Error();
+    data = await r.json();
+  } catch { data = []; }
+  refreshDatalists();
+  if (!document.getElementById("matrix").hidden) renderMatrix();
+}
+
+// ---------- Formulier ----------
+document.getElementById("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const msg = document.getElementById("form-msg");
+  const btn = document.getElementById("submit");
+  const payload = {
+    naam: document.getElementById("naam").value,
+    uitleg: document.getElementById("uitleg").value,
+    fases: [...document.querySelectorAll('input[name="fase"]:checked')].map((c) => c.value),
+    stakeholders: [...document.querySelectorAll(".sh-row")].map((r) => ({
+      abstract: r.querySelector(".sh-a").value, concreet: r.querySelector(".sh-c").value,
+    })).filter((s) => s.abstract.trim()),
+    contact: {
+      naam: document.getElementById("c-naam").value,
+      organisatie: document.getElementById("c-org").value,
+      email: document.getElementById("c-email").value,
+      toestemming: document.getElementById("c-ok").checked,
+    },
+    website: document.getElementById("website").value,
+  };
+
+  const fouten = [];
+  if (!payload.naam.trim()) fouten.push("de naam van de interventie");
+  if (!payload.uitleg.trim()) fouten.push("de uitleg");
+  if (!payload.fases.length) fouten.push("minstens één fase");
+  if (!payload.stakeholders.length) fouten.push("minstens één stakeholder (algemeen)");
+  if (payload.contact.toestemming && !payload.contact.email.trim()) fouten.push("je e-mailadres (je gaf toestemming voor contact)");
+  if (fouten.length) {
+    msg.className = "msg err";
+    msg.textContent = "Vul nog in: " + fouten.join(", ") + ".";
+    return;
+  }
+
+  btn.disabled = true; btn.textContent = "Bezig met versturen...";
+  try {
+    const r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
+    const res = await r.json();
+    if (!r.ok) throw new Error(res.fout || "Er ging iets mis.");
+    msg.className = "msg ok";
+    msg.textContent = "Dank je! De interventie staat in de matrix.";
+    e.target.reset();
+    document.getElementById("sh-list").innerHTML = "";
+    addStakeholderRow();
+    await load();
+  } catch (err) {
+    msg.className = "msg err";
+    msg.textContent = err.message || "Er ging iets mis. Probeer het later opnieuw.";
+  } finally {
+    btn.disabled = false; btn.textContent = "Versturen";
+  }
+});
+
+// ---------- Matrix ----------
+function renderMatrix() {
+  const wrap = document.getElementById("matrix-wrap");
+  const q = norm(document.getElementById("zoek").value);
+  const fase = document.getElementById("fase-filter").value;
+  const rows = data.filter((d) => !fase || (d.fases || []).includes(fase)).filter((d) => !q ||
+    norm(d.naam).includes(q) || norm(d.uitleg).includes(q) || (d.fases || []).some((f) => norm(f).includes(q)) ||
+    d.stakeholders.some((s) => norm(s.abstract).includes(q) || norm(s.concreet).includes(q)));
+
+  if (!data.length) { wrap.innerHTML = '<p class="empty">Nog geen interventies. Voeg de eerste toe!</p>'; return; }
+  if (!rows.length) { wrap.innerHTML = '<p class="empty">Niets gevonden.</p>'; return; }
+
+  const cols = [...new Map(rows.flatMap((d) => d.stakeholders).map((s) => [norm(s.abstract), s.abstract])).values()]
+    .sort((a, b) => a.localeCompare(b, "nl"));
+
+  let html = `<table><caption class="hp">Interventies per fase en stakeholder</caption><thead><tr><th class="row-head" scope="col">Interventie</th><th scope="col">Fase</th>`;
+  html += cols.map((c) => `<th scope="col">${esc(c)}</th>`).join("") + "</tr></thead><tbody>";
+  rows.forEach((d, i) => {
+    html += `<tr class="int-row" tabindex="0" aria-expanded="false" data-i="${i}"><th scope="row">${esc(d.naam)}</th><td>${(d.fases || []).map((f) => `<span class="tag">${esc(f)}</span>`).join("")}</td>`;
+    html += cols.map((c) => {
+      const hits = d.stakeholders.filter((s) => norm(s.abstract) === norm(c));
+      if (!hits.length) return '<td class="cell"></td>';
+      const label = hits.map((s) => s.concreet).filter(Boolean).join(", ") || "✓";
+      return `<td class="cell"><span class="dot">${esc(label)}</span></td>`;
+    }).join("");
+    html += `</tr><tr class="detail" hidden><td colspan="${cols.length + 2}">
+      <p style="margin-top:0;white-space:pre-wrap">${esc(d.uitleg)}</p>
+      <p>${d.stakeholders.map((s) => `<span class="tag">${esc(s.abstract)}${s.concreet ? " / " + esc(s.concreet) : ""}</span>`).join("")}</p>
+      <p class="hint" style="margin-bottom:0">${d.contact ? `Contact: ${esc(d.contact.naam || "onbekend")}${d.contact.organisatie ? " (" + esc(d.contact.organisatie) + ")" : ""}` : "Geen contactpersoon gedeeld."}
+      · toegevoegd ${new Date(d.aangemaakt).toLocaleDateString("nl-NL")}</p></td></tr>`;
+  });
+  wrap.innerHTML = html + "</tbody></table>";
+
+  wrap.querySelectorAll("tr.int-row").forEach((tr) => {
+    const toggle = () => {
+      const det = tr.nextElementSibling;
+      det.hidden = !det.hidden;
+      tr.setAttribute("aria-expanded", !det.hidden);
+    };
+    tr.addEventListener("click", toggle);
+    tr.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
+  });
+}
+document.getElementById("zoek").addEventListener("input", renderMatrix);
+document.getElementById("refresh").addEventListener("click", load);
+
+// ---------- Start ----------
+addStakeholderRow();
+load();
+const start = location.hash.slice(1);
+if (["over", "toevoegen", "matrix"].includes(start)) show(start);
+</script>
+</body>
+</html>
