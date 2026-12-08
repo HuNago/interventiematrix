@@ -177,9 +177,8 @@
   .stepper li[aria-current="step"] { background: var(--blue); color: #fff; }
   .stepper li.done { background: var(--blue-soft); color: var(--blue-dark); }
   .step-nav { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 18px; }
-  .step.enter { animation: stepIn .45s cubic-bezier(.2,.7,.2,1); }
-  @keyframes stepIn { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
-  html { scroll-behavior: smooth; }
+  .step.enter { animation: stepIn .9s cubic-bezier(.22,.61,.36,1) both; }
+  @keyframes stepIn { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .step.enter { animation: none; } }
   .radio-row { display: flex; gap: 10px 24px; flex-wrap: wrap; }
   details.alt { margin-top: 14px; border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; }
@@ -637,6 +636,24 @@ const form = document.getElementById("form");
 const msg = document.getElementById("form-msg");
 let step = 1;
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Eigen, rustige scroll-animatie (langzamer en zachter dan de standaard van de browser)
+let scrollAnim = 0;
+function zachtScrollen(el, duur = 1100, marge = 16) {
+  const start = window.scrollY;
+  const doel = Math.max(0, el.getBoundingClientRect().top + window.scrollY - marge);
+  if (reduceMotion || Math.abs(doel - start) < 2) { window.scrollTo(0, doel); return; }
+  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2); // easeInOutCubic
+  const id = ++scrollAnim, t0 = performance.now();
+  const stap = (nu) => {
+    if (id !== scrollAnim) return; // nieuwere animatie gestart
+    const t = Math.min(1, (nu - t0) / duur);
+    window.scrollTo(0, start + (doel - start) * ease(t));
+    if (t < 1) requestAnimationFrame(stap);
+  };
+  requestAnimationFrame(stap);
+}
+// Stop de animatie als de gebruiker zelf scrolt
+["wheel", "touchstart", "keydown"].forEach((ev) => window.addEventListener(ev, () => { scrollAnim++; }, { passive: true }));
 const val = (id) => document.getElementById(id).value.trim();
 const gekozenFases = () => [...document.querySelectorAll('input[name="fase"]:checked')].map((c) => c.value)
   .concat(andersBox.checked && andersTekst.value.trim() ? [andersTekst.value.trim()] : []);
@@ -679,9 +696,9 @@ function goStep(n) {
   document.getElementById("btn-verder").hidden = n === 3;
   document.getElementById("btn-nog").hidden = n !== 3;
   document.getElementById("btn-afronden").hidden = n !== 3;
-  form.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+  zachtScrollen(form, 1100);
   const first = form.querySelector(`.step[data-step="${n}"] input, .step[data-step="${n}"] textarea, .step[data-step="${n}"] button`);
-  if (first && n !== 2) setTimeout(() => first.focus({ preventScroll: true }), reduceMotion ? 0 : 450);
+  if (first && n !== 2) setTimeout(() => first.focus({ preventScroll: true }), reduceMotion ? 0 : 1150);
 }
 document.getElementById("btn-verder").addEventListener("click", () => { if (checkStep(step)) goStep(step + 1); });
 document.getElementById("btn-terug").addEventListener("click", () => { msg.className = "msg"; msg.textContent = ""; goStep(step - 1); });
@@ -868,7 +885,7 @@ function renderNetwork() {
       panel.innerHTML = nd.hub
         ? `<p><strong>${esc(nd.name)}</strong>: ${nd.deg} interventies</p>` + data.filter((d) => hubsOf(d).some((h) => norm(h) === norm(nd.name))).map(detailCard).join("")
         : detailCard(nd.d);
-      panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      zachtScrollen(panel, 900, 80);
     };
     g.addEventListener("click", open);
     g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
@@ -923,7 +940,7 @@ function renderRoute() {
     const d = data.find((x) => x.id === c.dataset.id);
     const panel = document.getElementById("route-detail");
     panel.innerHTML = detailCard(d);
-    panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    zachtScrollen(panel, 900, 80);
   }));
 }
 
@@ -967,7 +984,7 @@ function renderHeat() {
       wrap.querySelectorAll("button.sel").forEach((x) => x.classList.remove("sel")); b.classList.add("sel");
       const panel = document.getElementById("heat-detail");
       panel.innerHTML = `<p><strong>${esc(b.dataset.r)}</strong> in de fase <strong>${esc(b.dataset.f)}</strong>: ${list().length} interventies</p>` + list().map(detailCard).join("");
-      panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      zachtScrollen(panel, 900, 80);
     });
   });
 }
@@ -1072,7 +1089,7 @@ function renderIdeaal() {
       ev.stopPropagation();
       view.querySelectorAll(".pin.sel").forEach((x) => x.classList.remove("sel")); pin.classList.add("sel");
       const panel = document.getElementById("ideaal-detail"); panel.innerHTML = detailCard(d);
-      panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      zachtScrollen(panel, 900, 80);
     });
     view.appendChild(pin);
   });
