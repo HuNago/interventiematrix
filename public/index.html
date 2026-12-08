@@ -274,6 +274,11 @@
           <span class="hint" id="pin-status" aria-live="polite">Nog niet geplaatst.</span>
         </div>
         <div class="plaat-scroll"><div class="plaat" id="plaat-form"><img src="/ideaal-proces.webp" alt="Praatplaat Ideaal Proces: beleid, gebied- en projectfasen, organisatie en rollen" width="2400" height="1695"></div></div>
+        <div class="field" style="margin-top:16px">
+          <label for="sh-concreet">Concrete stakeholder
+            <span class="hint">Wie merkt het vooral in de praktijk? Bijv. de plantoetser, de vergunningverlener of de projectleider gemeente.</span></label>
+          <input type="text" id="sh-concreet" list="dl-concreet" maxlength="200" autocomplete="off">
+        </div>
         <details class="alt" id="fase-details">
           <summary>Liever aanvinken? Kies fases uit onze lijst</summary>
           <div id="fase-list" class="fase-grid" style="margin-top:10px"></div>
@@ -473,6 +478,7 @@
 <datalist id="dl-abstract"></datalist>
 <datalist id="dl-prog"></datalist>
 <datalist id="dl-org"></datalist>
+<datalist id="dl-concreet"></datalist>
 <datalist id="dl-status"><option value="Plan"><option value="In uitvoering"><option value="Geïmplementeerd"></datalist>
 <datalist id="dl-ond"></datalist>
 <div id="tip" role="tooltip"></div>
@@ -563,6 +569,7 @@ function detailCard(d) {
     ${d.verandering ? `<p><strong>Wat verandert het:</strong> <span style="white-space:pre-wrap">${esc(d.verandering)}</span></p>` : ""}
     ${d.uitleg ? `<p style="white-space:pre-wrap">${esc(d.uitleg)}</p>` : ""}
     <p>${d.ideaalProces ? `<span class="tag ip-tag">Ideaal Proces: ${esc(ipLabel(d.ideaalProces))}</span>` : ""}${(d.fases || []).map((f) => `<span class="tag">${esc(f)}</span>`).join("")}</p>
+    ${d.stakeholderConcreet ? `<p><strong>Raakt vooral:</strong> ${esc(d.stakeholderConcreet)}</p>` : ""}
     ${(d.stakeholders || []).length ? `<p>${d.stakeholders.map((s) => `<span class="tag">${esc(s.abstract)}${s.concreet ? " / " + esc(s.concreet) : ""}</span>`).join("")}</p>` : ""}
     ${d.opmerking ? `<p class="hint" style="white-space:pre-wrap">${esc(d.opmerking)}</p>` : ""}
     <p class="hint">${d.eigenaar?.naam ? `Eigenaar: ${esc(d.eigenaar.naam)}${d.eigenaar.organisatie ? " (" + esc(d.eigenaar.organisatie) + ")" : ""}` : d.contact ? `Contact: ${esc(d.contact.naam || "onbekend")}${d.contact.organisatie ? " (" + esc(d.contact.organisatie) + ")" : ""}` : "Geen contactpersoon gedeeld."}</p>
@@ -578,6 +585,7 @@ const opts = (list) => list.map((o) => `<option value="${esc(o)}">`).join("");
 function refreshDatalists() {
   document.getElementById("dl-abstract").innerHTML = opts(abstractOptions());
   document.getElementById("dl-org").innerHTML = opts(uniq(["De Bouwcampus", "IOP Programmalijn 1", "IOP Versneller 1", "IOP Versneller 2", "IOP Broedplaats", "IOP Ecosysteem & Opschaling", ...data.map(eigLabel).filter((l) => l !== "Eigenaar onbekend")]).sort(byNl));
+  document.getElementById("dl-concreet").innerHTML = opts(uniq(["Plantoetser", "Vergunningverlener", "Toezichthouder", "Projectleider gemeente", "Stedenbouwkundige", "Planeconoom", "Jurist", "Inkoopafdeling", "Beleidsmedewerker", "Welstand", "Kwaliteitsborger", "Conceptbouwer", "Ontwikkelaar", "Woningcorporatie", "Financier", ...data.map((d) => d.stakeholderConcreet), ...data.flatMap((d) => (d.stakeholders || []).map((x) => x.concreet))]).sort(byNl));
   document.getElementById("dl-prog").innerHTML = opts(uniq(["IOP", ...data.map((d) => d.eigenaar?.programma)]).sort(byNl));
   document.getElementById("dl-ond").innerHTML = opts(uniq(["Programmalijn 1", "Versneller 1", "Versneller 2", "Broedplaats", "Ecosysteem & Opschaling", ...data.map((d) => d.eigenaar?.onderdeel)]).sort(byNl));
   document.querySelectorAll(".sh-row[data-sh]").forEach(updateConcreetList);
@@ -723,7 +731,7 @@ let volgnummer = 0, startTijd = null;
 form.addEventListener("input", () => { if (!startTijd) startTijd = Date.now(); });
 
 function resetInterventie() {
-  ["naam", "doel", "verandering", "opmerking"].forEach((id) => { document.getElementById(id).value = ""; });
+  ["naam", "doel", "verandering", "opmerking", "sh-concreet"].forEach((id) => { document.getElementById(id).value = ""; });
   document.querySelectorAll('input[name="status"], input[name="fase"]').forEach((c) => { c.checked = false; });
   andersBox.checked = false; andersTekst.value = ""; andersTekst.disabled = true;
   formPos = null; drawFormPin();
@@ -740,6 +748,7 @@ async function verstuur(nogEen) {
     status: document.querySelector('input[name="status"]:checked')?.value || "",
     stakeholders: [...document.querySelectorAll(".sh-row[data-sh]")].map((r) => ({ abstract: r.querySelector(".sh-a").value, concreet: r.querySelector(".sh-c").value })).filter((x) => x.abstract.trim()),
     opmerking: val("opmerking"),
+    stakeholderConcreet: val("sh-concreet"),
     website: document.getElementById("website").value,
     meta: { apparaat: APPARAAT, sessie: SESSIE, bron: BRON, volgnummer: volgnummer + 1, invultijdSec: startTijd ? (Date.now() - startTijd) / 1000 : null },
   };
@@ -778,23 +787,23 @@ function renderMatrix() {
   const faseOk = (d) => !fase || (fase.startsWith("ip:") ? d.ideaalProces?.fase === fase.slice(3) : (d.fases || []).includes(fase));
   const rows = data.filter((d) => faseOk(d) && (!eig || eigLabel(d) === eig)).filter((d) => !q ||
     norm(d.naam).includes(q) || norm(d.uitleg).includes(q) || norm(eigLabel(d)).includes(q) || (d.fases || []).some((f) => norm(f).includes(q)) ||
-    (d.stakeholders || []).some((s) => norm(s.abstract).includes(q) || norm(s.concreet).includes(q)) || norm(d.doel).includes(q) || norm(d.verandering).includes(q));
+    (d.stakeholders || []).some((s) => norm(s.abstract).includes(q) || norm(s.concreet).includes(q)) || norm(d.doel).includes(q) || norm(d.stakeholderConcreet).includes(q) || norm(d.verandering).includes(q));
 
   if (!data.length) { wrap.innerHTML = '<p class="empty">Nog geen interventies. Voeg de eerste toe!</p>'; return; }
   if (!rows.length) { wrap.innerHTML = '<p class="empty">Niets gevonden.</p>'; return; }
 
   const cols = uniq(rows.flatMap((d) => (d.stakeholders || []).map((s) => s.abstract))).sort(byNl);
-  let html = `<table><caption class="hp">Interventies per eigenaar, fase en stakeholder</caption><thead><tr><th class="row-head" scope="col">Interventie</th><th scope="col">Eigenaar</th><th scope="col">Status</th><th scope="col">Fase</th>`;
+  let html = `<table><caption class="hp">Interventies per eigenaar, fase en stakeholder</caption><thead><tr><th class="row-head" scope="col">Interventie</th><th scope="col">Eigenaar</th><th scope="col">Status</th><th scope="col">Fase</th><th scope="col">Raakt vooral</th>`;
   html += cols.map((c) => `<th scope="col">${esc(c)}</th>`).join("") + "</tr></thead><tbody>";
   rows.forEach((d) => {
-    html += `<tr class="int-row" tabindex="0" aria-expanded="false"><th scope="row">${esc(d.naam)}</th><td>${ownHtml(d)}</td><td>${d.status ? `<span class="status-tag">${esc(d.status)}</span>` : ""}</td><td>${d.ideaalProces ? `<span class="tag ip-tag">${esc(ipLabel(d.ideaalProces))}</span>` : ""}${(d.fases || []).map((f) => `<span class="tag">${esc(f)}</span>`).join("")}</td>`;
+    html += `<tr class="int-row" tabindex="0" aria-expanded="false"><th scope="row">${esc(d.naam)}</th><td>${ownHtml(d)}</td><td>${d.status ? `<span class="status-tag">${esc(d.status)}</span>` : ""}</td><td>${d.ideaalProces ? `<span class="tag ip-tag">${esc(ipLabel(d.ideaalProces))}</span>` : ""}${(d.fases || []).map((f) => `<span class="tag">${esc(f)}</span>`).join("")}</td><td>${d.stakeholderConcreet ? `<span class="dot">${esc(d.stakeholderConcreet)}</span>` : ""}</td>`;
     html += cols.map((c) => {
       const hits = (d.stakeholders || []).filter((s) => norm(s.abstract) === norm(c));
       if (!hits.length) return '<td class="cell"></td>';
       const label = hits.map((s) => s.concreet).filter(Boolean).join(", ") || "✓";
       return `<td class="cell"><span class="dot">${esc(label)}</span></td>`;
     }).join("");
-    html += `</tr><tr class="detail" hidden><td colspan="${cols.length + 4}">${detailCard(d)}<p class="hint" style="margin:0">Toegevoegd ${new Date(d.aangemaakt).toLocaleDateString("nl-NL")}</p></td></tr>`;
+    html += `</tr><tr class="detail" hidden><td colspan="${cols.length + 5}">${detailCard(d)}<p class="hint" style="margin:0">Toegevoegd ${new Date(d.aangemaakt).toLocaleDateString("nl-NL")}</p></td></tr>`;
   });
   wrap.innerHTML = html + "</tbody></table>";
   wrap.querySelectorAll("tr.int-row").forEach((tr) => {

@@ -51,6 +51,7 @@ function publicView(e) {
     verandering: e.verandering || "",
     status: e.status || "",
     opmerking: e.opmerking || "",
+    stakeholderConcreet: e.stakeholderConcreet || "",
     eigenaar: {
       naam: e.eigenaar?.naam || "", organisatie: e.eigenaar?.organisatie || "",
       programma: e.eigenaar?.programma || "", onderdeel: e.eigenaar?.onderdeel || "",
@@ -68,13 +69,14 @@ function publicView(e) {
 
 function toCsv(entries) {
   const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const head = ["id", "aangemaakt", "interventie", "eigenaar_naam", "eigenaar_email", "email_delen_toegestaan", "organisatie", "doel", "wat_verandert", "status", "ideaal_proces_fase", "ideaal_proces_laag", "positie_x", "positie_y", "eigen_fases", "stakeholders", "opmerking", "uitleg_oud", "bron", "apparaat_id", "sessie_id", "volgnummer_in_sessie", "invultijd_sec", "apparaat_type", "gewijzigd"];
+  const head = ["id", "aangemaakt", "interventie", "eigenaar_naam", "eigenaar_email", "email_delen_toegestaan", "organisatie", "doel", "wat_verandert", "status", "ideaal_proces_fase", "ideaal_proces_laag", "positie_x", "positie_y", "eigen_fases", "concrete_stakeholder", "stakeholders", "opmerking", "uitleg_oud", "bron", "apparaat_id", "sessie_id", "volgnummer_in_sessie", "invultijd_sec", "apparaat_type", "gewijzigd"];
   const rows = entries.map((e) => {
     const ip = ideaalProces(e.positie);
     return [
       e.id, e.aangemaakt, e.naam, e.eigenaar?.naam, e.eigenaar?.email || e.contact?.email, e.eigenaar?.emailDelen ? "ja" : "nee", eigenaarLabel(e.eigenaar),
       e.doel, e.verandering, e.status, ip ? [ip.fase, ip.subfase].filter(Boolean).join(" / ") : "", ip?.laag || "", e.positie?.x ?? "", e.positie?.y ?? "",
       (e.fases || []).join("; "),
+      e.stakeholderConcreet || "",
       (e.stakeholders || []).map((s) => `${s.abstract}${s.concreet ? " / " + s.concreet : ""}`).join("; "),
       e.opmerking, e.uitleg,
       e.meta?.bron, e.meta?.apparaat, e.meta?.sessie, e.meta?.volgnummer ?? "", e.meta?.invultijdSec ?? "", e.meta?.apparaatType, e.gewijzigd || "",
@@ -154,6 +156,7 @@ export default async (req) => {
     const verandering = clean(body.verandering, 3000);
     const status = STATUSSEN.includes(body.status) ? body.status : "";
     const opmerking = clean(body.opmerking, 3000);
+    const stakeholderConcreet = clean(body.stakeholderConcreet, 200);
     const fases = parseFases(body.fases);
     const positie = parsePositie(body.positie);
     const stakeholders = parseStakeholders(body.stakeholders);
@@ -182,7 +185,7 @@ export default async (req) => {
     const entry = {
       id: crypto.randomUUID(),
       aangemaakt: new Date().toISOString(),
-      naam, eigenaar, doel, verandering, status, opmerking, fases, positie, stakeholders, meta,
+      naam, eigenaar, doel, verandering, status, opmerking, stakeholderConcreet, fases, positie, stakeholders, meta,
       contact: { naam: eigenaar.naam, organisatie: eigenaar.organisatie, email: eigenaar.email, toestemming: true },
     };
     await store().setJSON(entry.id, entry);
@@ -215,6 +218,7 @@ export default async (req) => {
     }
     if ("status" in body && STATUSSEN.includes(body.status)) updated.status = body.status;
     if ("doel" in body) updated.doel = clean(body.doel, 3000);
+    if ("stakeholderConcreet" in body) updated.stakeholderConcreet = clean(body.stakeholderConcreet, 200);
     if ("verandering" in body) updated.verandering = clean(body.verandering, 3000);
     if ("fases" in body) { const f = parseFases(body.fases); if (f.length) updated.fases = f; }
     if ("positie" in body) updated.positie = parsePositie(body.positie);
