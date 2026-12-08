@@ -68,11 +68,11 @@ function publicView(e) {
 
 function toCsv(entries) {
   const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const head = ["id", "aangemaakt", "interventie", "eigenaar_naam", "eigenaar_email", "organisatie", "doel", "wat_verandert", "status", "ideaal_proces_fase", "ideaal_proces_laag", "positie_x", "positie_y", "eigen_fases", "stakeholders", "opmerking", "uitleg_oud"];
+  const head = ["id", "aangemaakt", "interventie", "eigenaar_naam", "eigenaar_email", "email_delen_toegestaan", "organisatie", "doel", "wat_verandert", "status", "ideaal_proces_fase", "ideaal_proces_laag", "positie_x", "positie_y", "eigen_fases", "stakeholders", "opmerking", "uitleg_oud"];
   const rows = entries.map((e) => {
     const ip = ideaalProces(e.positie);
     return [
-      e.id, e.aangemaakt, e.naam, e.eigenaar?.naam, e.eigenaar?.email || e.contact?.email, eigenaarLabel(e.eigenaar),
+      e.id, e.aangemaakt, e.naam, e.eigenaar?.naam, e.eigenaar?.email || e.contact?.email, e.eigenaar?.emailDelen ? "ja" : "nee", eigenaarLabel(e.eigenaar),
       e.doel, e.verandering, e.status, ip ? [ip.fase, ip.subfase].filter(Boolean).join(" / ") : "", ip?.laag || "", e.positie?.x ?? "", e.positie?.y ?? "",
       (e.fases || []).join("; "),
       (e.stakeholders || []).map((s) => `${s.abstract}${s.concreet ? " / " + s.concreet : ""}`).join("; "),
@@ -86,6 +86,7 @@ const parseEigenaar = (e) => ({
   naam: clean(e?.naam, 150),
   organisatie: clean(e?.organisatie, 150),
   email: clean(e?.email, 200),
+  emailDelen: e?.emailDelen === true,
   programma: clean(e?.programma, 120),
   onderdeel: clean(e?.onderdeel, 120),
 });

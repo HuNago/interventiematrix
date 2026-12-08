@@ -252,13 +252,14 @@
         <div class="field">
           <label for="eig-email">E-mailadres *</label>
           <input type="email" id="eig-email" maxlength="200" autocomplete="email">
+          <label class="check" style="margin-top:8px"><input type="checkbox" id="eig-delen"> Ik geef toestemming mijn e-mailadres te delen met collega's en stakeholders uit het veld.</label>
         </div>
         <div class="field">
           <label for="eig-org">Organisatie *
             <span class="hint">Bijv. De Bouwcampus, IOP Versneller 2 of Gemeente Rotterdam. Kies uit de lijst of typ zelf.</span></label>
           <input type="text" id="eig-org" list="dl-org" maxlength="150" autocomplete="organization">
         </div>
-        <p class="hint">Je naam en organisatie zijn zichtbaar bij de interventie. Je e-mailadres niet; dat gebruiken we alleen om contact op te nemen.</p>
+        <p class="hint">Je naam en organisatie zijn zichtbaar bij de interventie. Je e-mailadres staat niet op de website. Zonder vinkje gebruiken we het alleen zelf om contact op te nemen; met vinkje mogen we het doorgeven aan collega's en stakeholders.</p>
       </div>
 
       <div class="step" data-step="2" hidden>
@@ -698,7 +699,7 @@ async function verstuur(nogEen) {
   if (!checkStep(3)) return;
   const payload = {
     naam: val("naam"),
-    eigenaar: { naam: val("eig-naam"), email: val("eig-email"), organisatie: val("eig-org") },
+    eigenaar: { naam: val("eig-naam"), email: val("eig-email"), emailDelen: document.getElementById("eig-delen").checked, organisatie: val("eig-org") },
     positie: formPos,
     fases: gekozenFases(),
     doel: val("doel"), verandering: val("verandering"),
