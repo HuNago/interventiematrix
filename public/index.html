@@ -456,6 +456,10 @@
           <div><label for="bulk-ond">Status</label><input type="text" id="bulk-ond" list="dl-status" placeholder="Plan, In uitvoering of Geïmplementeerd"></div>
           <button class="btn" type="button" id="bulk-apply">Toepassen op selectie</button>
         </div>
+        <div class="admin-bulk" style="grid-template-columns:1fr auto;align-items:center">
+          <p class="hint" style="margin:0">De 20 voorbeelden uit het IOP-plan een plek op het Ideaal Proces geven en, als die nog leeg is, de organisatie invullen. Interventies die al een plek hebben, blijven staan.</p>
+          <button class="btn secondary" type="button" id="auto-plaats">Voorbeelden automatisch plaatsen</button>
+        </div>
         <div id="adm-dubbel" class="adm-dubbel"></div>
         <div id="adm-list"></div>
         <p style="margin-top:16px"><button class="btn ghost small" type="button" id="adm-logout">Uitloggen</button></p>
@@ -1101,6 +1105,48 @@ document.getElementById("bulk-apply").addEventListener("click", async () => {
     for (const id of ids) await adminCall("PUT", id, { ...(prog.trim() ? { eigenaar: { organisatie: prog } } : {}), ...(st ? { status: st } : {}) });
     admMsg(`Bijgewerkt: ${ids.length} interventies.`, true); await load();
   } catch (err) { admMsg(err.message, false); }
+});
+
+// Voorstel voor plek (x, y op de praatplaat) en eigenaar van de 20 voorbeelden uit het IOP-plan
+const VOORBEELDEN = {
+  "Fastlane met typegoedkeuring/EKV (Versneller 2)": [0.66, 0.49, "IOP Versneller 2"],
+  "Digitale Fastlane-module": [0.63, 0.455, "IOP Versneller 2"],
+  "Opleiding en certificering Fastlane": [0.63, 0.655, "IOP Versneller 2"],
+  "Begeleiding industriële bouwstromen (Versneller 1)": [0.33, 0.30, "IOP Versneller 1"],
+  "Afsprakenbrief Opschalen Industriële Bouwstroom": [0.30, 0.57, "IOP Versneller 1"],
+  "Q-teams voor ruimtelijke afstemming": [0.44, 0.61, "IOP Versneller 1"],
+  "Bouwstromenbarometer": [0.08, 0.505, "IOP Versneller 1"],
+  "Goed opdrachtgeverschap en industriële vraagspecificatie": [0.45, 0.405, "IOP Programmalijn 1"],
+  "Stedenbouwkundige handvatten industrieel bouwen": [0.52, 0.32, "IOP Programmalijn 1"],
+  "Financiële instrumenten industrieel bouwen": [0.55, 0.47, "IOP Programmalijn 1"],
+  "Innovatiepartnerschap middenhuur en goedkope woningbouw": [0.40, 0.43, "IOP Programmalijn 1"],
+  "Coalition of the Willing and Able en Horizon 2030-2050": [0.37, 0.57, "IOP Programmalijn 1"],
+  "Gemeenschappelijke taal industrieel bouwen": [0.33, 0.645, "IOP Programmalijn 1"],
+  "ZDWA-platform, Kansenkaart en fabriekstours": [0.30, 0.22, "IOP Programmalijn 1"],
+  "Monitoringsinstrument industriële KPI's": [0.13, 0.505, "IOP Programmalijn 1"],
+  "Industrieel Handelingsperspectief Bestaande Bouw": [0.26, 0.27, "IOP Programmalijn 1"],
+  "Ideaal Proces (Broedplaats)": [0.50, 0.625, "IOP Broedplaats"],
+  "Vernieuwingsnetwerk en leeromgeving (Broedplaats)": [0.55, 0.66, "IOP Broedplaats"],
+  "Routekaarten sleutelinnovaties en opschalingstafels (E&O)": [0.45, 0.57, "IOP Ecosysteem & Opschaling"],
+  "Toegangspoort 'no wrong door' (E&O)": [0.29, 0.605, "IOP Ecosysteem & Opschaling"],
+};
+document.getElementById("auto-plaats").addEventListener("click", async (e) => {
+  const knop = e.currentTarget; knop.disabled = true;
+  let n = 0;
+  try {
+    for (const d of adminData) {
+      const v = VOORBEELDEN[d.naam];
+      if (!v) continue;
+      const upd = {};
+      if (!d.positie) upd.positie = { x: v[0], y: v[1] };
+      if (!d.eigenaar?.organisatie && !d.eigenaar?.programma) upd.eigenaar = { organisatie: v[2] };
+      if (!Object.keys(upd).length) continue;
+      await adminCall("PUT", d.id, upd); n++;
+    }
+    admMsg(n ? `${n} voorbeelden bijgewerkt. Bekijk ze op het tabblad Ideaal Proces.` : "Niets bij te werken: de voorbeelden hebben al een plek.", true);
+    await load();
+  } catch (err) { admMsg(err.message, false); }
+  finally { knop.disabled = false; }
 });
 
 // ---------- Ideaal Proces: zoom, pin plaatsen en weergave ----------
