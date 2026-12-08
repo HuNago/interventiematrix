@@ -147,6 +147,40 @@ export default async (req) => {
     return json((await allEntries()).map(publicView));
   }
 
+  // Beheer: meerdere interventies importeren (alleen met ADMIN_TOKEN). Slaat namen over die al bestaan.
+  if (req.method === "POST" && url.searchParams.get("admin") === "import") {
+    if (!isAdmin(req, url)) return json({ fout: "Geen toegang" }, 401);
+    let lijst;
+    try { lijst = await req.json(); } catch { return json({ fout: "Ongeldige invoer" }, 400); }
+    if (!Array.isArray(lijst) || lijst.length > 200) return json({ fout: "Verwacht een lijst (max 200)" }, 400);
+    const bestaand = new Set((await allEntries()).map((e) => (e.naam || "").trim().toLowerCase()));
+    const s = store();
+    let nieuw = 0, overgeslagen = 0;
+    for (const item of lijst) {
+      const naam = clean(item?.naam, 200);
+      if (!naam || bestaand.has(naam.toLowerCase())) { overgeslagen++; continue; }
+      const entry = {
+        id: crypto.randomUUID(),
+        aangemaakt: new Date().toISOString(),
+        naam,
+        eigenaar: parseEigenaar(item.eigenaar),
+        doel: clean(item.doel, 3000),
+        verandering: clean(item.verandering, 3000),
+        status: STATUSSEN.includes(item.status) ? item.status : "",
+        opmerking: clean(item.opmerking, 3000),
+        stakeholderConcreet: clean(item.stakeholderConcreet, 200),
+        fases: parseFases(item.fases),
+        positie: parsePositie(item.positie),
+        stakeholders: parseStakeholders(item.stakeholders),
+        meta: { bron: "import" },
+        contact: { toestemming: false },
+      };
+      await s.setJSON(entry.id, entry);
+      bestaand.add(naam.toLowerCase()); nieuw++;
+    }
+    return json({ nieuw, overgeslagen });
+  }
+
   if (req.method === "POST") {
     let body;
     try { body = await req.json(); } catch { return json({ fout: "Ongeldige invoer" }, 400); }
