@@ -13,7 +13,10 @@ const json = (data, status = 200) =>
   });
 
 const ID_RE = /^[0-9a-f-]{36}$/i;
-const STATUSSEN = ["Plan", "In uitvoering", "Geïmplementeerd"];
+const STATUSSEN = ["Idee", "In ontwikkeling", "Klaar voor toepassen", "Klaar voor opschalen"];
+// Oude statuswaarden omzetten naar de nieuwe indeling
+const OUDE_STATUS = { "Plan": "Idee", "In uitvoering": "In ontwikkeling", "Geïmplementeerd": "Klaar voor toepassen" };
+const statusVan = (st) => OUDE_STATUS[st] || st || "";
 
 // Indeling van de praatplaat Ideaal Proces (x/y als fractie van de afbeelding)
 const IP_KOLOMMEN = [
@@ -49,7 +52,7 @@ function publicView(e) {
     uitleg: e.uitleg || "",
     doel: e.doel || "",
     verandering: e.verandering || "",
-    status: e.status || "",
+    status: statusVan(e.status),
     opmerking: e.opmerking || "",
     stakeholderConcreet: e.stakeholderConcreet || "",
     eigenaar: {
@@ -74,7 +77,7 @@ function toCsv(entries) {
     const ip = ideaalProces(e.positie);
     return [
       e.id, e.aangemaakt, e.naam, e.eigenaar?.naam, e.eigenaar?.email || e.contact?.email, e.eigenaar?.emailDelen ? "ja" : "nee", eigenaarLabel(e.eigenaar),
-      e.doel, e.verandering, e.status, ip ? [ip.fase, ip.subfase].filter(Boolean).join(" / ") : "", ip?.laag || "", e.positie?.x ?? "", e.positie?.y ?? "",
+      e.doel, e.verandering, statusVan(e.status), ip ? [ip.fase, ip.subfase].filter(Boolean).join(" / ") : "", ip?.laag || "", e.positie?.x ?? "", e.positie?.y ?? "",
       (e.fases || []).join("; "),
       e.stakeholderConcreet || "",
       (e.stakeholders || []).map((s) => `${s.abstract}${s.concreet ? " / " + s.concreet : ""}`).join("; "),

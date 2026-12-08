@@ -303,9 +303,10 @@
         <fieldset>
           <legend>Status *</legend>
           <div class="radio-row">
-            <label class="check"><input type="radio" name="status" value="Plan"> Plan</label>
-            <label class="check"><input type="radio" name="status" value="In uitvoering"> In uitvoering</label>
-            <label class="check"><input type="radio" name="status" value="Geïmplementeerd"> Geïmplementeerd</label>
+            <label class="check"><input type="radio" name="status" value="Idee"> Idee</label>
+            <label class="check"><input type="radio" name="status" value="In ontwikkeling"> In ontwikkeling</label>
+            <label class="check"><input type="radio" name="status" value="Klaar voor toepassen"> Klaar voor toepassen</label>
+            <label class="check"><input type="radio" name="status" value="Klaar voor opschalen"> Klaar voor opschalen</label>
           </div>
         </fieldset>
         <details class="alt">
@@ -458,7 +459,7 @@
         <p class="hint">Vink interventies aan en zet in één keer de eigenaar, of pas per regel aan. Verwijderen vraagt om een tweede klik.</p>
         <div class="admin-bulk">
           <div><label for="bulk-prog">Organisatie</label><input type="text" id="bulk-prog" list="dl-org"></div>
-          <div><label for="bulk-ond">Status</label><input type="text" id="bulk-ond" list="dl-status" placeholder="Plan, In uitvoering of Geïmplementeerd"></div>
+          <div><label for="bulk-ond">Status</label><input type="text" id="bulk-ond" list="dl-status" placeholder="Idee, In ontwikkeling, Klaar voor toepassen of Klaar voor opschalen"></div>
           <button class="btn" type="button" id="bulk-apply">Toepassen op selectie</button>
         </div>
         <div class="admin-bulk" style="grid-template-columns:1fr auto;align-items:center">
@@ -479,7 +480,7 @@
 <datalist id="dl-prog"></datalist>
 <datalist id="dl-org"></datalist>
 <datalist id="dl-concreet"></datalist>
-<datalist id="dl-status"><option value="Plan"><option value="In uitvoering"><option value="Geïmplementeerd"></datalist>
+<datalist id="dl-status"><option value="Idee"><option value="In ontwikkeling"><option value="Klaar voor toepassen"><option value="Klaar voor opschalen"></datalist>
 <datalist id="dl-ond"></datalist>
 <div id="tip" role="tooltip"></div>
 
