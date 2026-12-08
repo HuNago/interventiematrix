@@ -31,6 +31,7 @@ function publicView(e) {
     uitleg: e.uitleg,
     eigenaar: e.eigenaar || { programma: "", onderdeel: "" },
     fases: e.fases || [],
+    positie: e.positie || null,
     stakeholders: e.stakeholders,
     aangemaakt: e.aangemaakt,
     contact: e.contact.toestemming
@@ -54,6 +55,11 @@ const parseEigenaar = (e) => ({
   programma: clean(e?.programma, 120),
   onderdeel: clean(e?.onderdeel, 120),
 });
+const parsePositie = (p) => {
+  const x = Number(p?.x), y = Number(p?.y);
+  return Number.isFinite(x) && Number.isFinite(y) && x >= 0 && x <= 1 && y >= 0 && y <= 1
+    ? { x: Math.round(x * 10000) / 10000, y: Math.round(y * 10000) / 10000 } : null;
+};
 const parseFases = (f) => (Array.isArray(f) ? f : []).slice(0, 12).map((x) => clean(x, 80)).filter(Boolean);
 const parseStakeholders = (list) => (Array.isArray(list) ? list : [])
   .slice(0, 20)
@@ -100,6 +106,7 @@ export default async (req) => {
     const eigenaar = parseEigenaar(body.eigenaar);
     const fases = parseFases(body.fases);
     const stakeholders = parseStakeholders(body.stakeholders);
+    const positie = parsePositie(body.positie);
 
     const c = body.contact || {};
     const contact = {
@@ -119,7 +126,7 @@ export default async (req) => {
     const entry = {
       id: crypto.randomUUID(),
       aangemaakt: new Date().toISOString(),
-      naam, uitleg, eigenaar, fases, stakeholders, contact,
+      naam, uitleg, eigenaar, fases, positie, stakeholders, contact,
     };
     await store().setJSON(entry.id, entry);
     return json(publicView(entry), 201);
@@ -146,6 +153,7 @@ export default async (req) => {
     if ("uitleg" in body) updated.uitleg = clean(body.uitleg, 4000) || current.uitleg;
     if ("eigenaar" in body) updated.eigenaar = parseEigenaar(body.eigenaar);
     if ("fases" in body) { const f = parseFases(body.fases); if (f.length) updated.fases = f; }
+    if ("positie" in body) updated.positie = parsePositie(body.positie);
     if ("stakeholders" in body) { const st = parseStakeholders(body.stakeholders); if (st.length) updated.stakeholders = st; }
     await s.setJSON(id, updated);
     return json(publicView(updated));

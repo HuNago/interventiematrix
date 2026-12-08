@@ -15,6 +15,7 @@
     --font: "Avenir Next", "AvenirNext", "Nunito Sans", "Segoe UI", Arial, sans-serif;
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body { margin: 0; font: 17px/1.6 var(--font); color: var(--ink); background: var(--bg); }
   a { color: var(--blue-dark); }
   .topbar { background: #fff; border-bottom: 1px solid var(--line); }
@@ -160,6 +161,15 @@
   .qr-card.present .qr-img, .qr-card:fullscreen .qr-img { width: min(62vh, 80vw); }
   .qr-card.present .qr-url, .qr-card:fullscreen .qr-url { font-size: clamp(1.6rem, 3.5vw, 2.6rem); }
   .qr-card.present .qr-actions, .qr-card.present .qr-hint, .qr-card:fullscreen .qr-actions, .qr-card:fullscreen .qr-hint { display: none; }
+  .plaat-scroll { overflow: auto; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; max-height: 80vh; }
+  .plaat { position: relative; width: var(--zoom, 100%); min-width: 900px; cursor: crosshair; user-select: none; }
+  .plaat.view { cursor: default; }
+  .plaat img { width: 100%; height: auto; display: block; }
+  .pin { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.45); cursor: pointer; padding: 0; }
+  .pin.mine { width: 28px; height: 28px; margin: -28px 0 0 -14px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--blue-dark); border: 3px solid #fff; cursor: grab; }
+  .pin.sel { outline: 3px solid #111; outline-offset: 1px; }
+  .plaat-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+  .plaat-tools .hint { margin: 0; }
   .btn.small { padding: 6px 12px; font-size: .88rem; }
   .btn.danger { background: #b3261e; }
 </style>
@@ -180,6 +190,7 @@
       <button role="tab" id="tab-netwerk" aria-controls="netwerk" aria-selected="false">Netwerk</button>
       <button role="tab" id="tab-route" aria-controls="route" aria-selected="false">Procesroute</button>
       <button role="tab" id="tab-kaart" aria-controls="kaart" aria-selected="false">Stakeholderkaart</button>
+      <button role="tab" id="tab-ideaal" aria-controls="ideaal" aria-selected="false">Ideaal Proces</button>
       <button role="tab" id="tab-qr" aria-controls="qr" aria-selected="false">QR-code</button>
       <button role="tab" id="tab-beheer" aria-controls="beheer" aria-selected="false" hidden>Beheer</button>
     </nav>
@@ -241,6 +252,18 @@
           <label for="fase-anders-tekst" class="hp">Andere fase</label>
           <input type="text" id="fase-anders-tekst" maxlength="80" autocomplete="off" disabled>
         </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Plaats je interventie op het Ideaal Proces</legend>
+        <p class="hint" style="margin-top:0">Optioneel. Klik of tik op de plek in de praatplaat waar jouw interventie ingrijpt. Klik opnieuw om te verplaatsen. Gebruik + om in te zoomen.</p>
+        <div class="plaat-tools">
+          <button type="button" class="btn ghost small" data-zoom="-">−</button>
+          <button type="button" class="btn ghost small" data-zoom="+">+</button>
+          <button type="button" class="btn ghost small" id="pin-wis">Wis plaats</button>
+          <span class="hint" id="pin-status">Nog niet geplaatst.</span>
+        </div>
+        <div class="plaat-scroll"><div class="plaat" id="plaat-form"><img src="/ideaal-proces.webp" alt="Praatplaat Ideaal Proces: beleid, gebied- en projectfasen, organisatie en rollen" width="2400" height="1695"></div></div>
       </fieldset>
 
       <fieldset>
@@ -337,6 +360,28 @@
     </div>
   </section>
 
+  <section id="ideaal" role="tabpanel" aria-labelledby="tab-ideaal" hidden>
+    <div class="viz-card">
+      <span class="proposal">Voorstel D</span>
+      <h3>Interventies op het Ideaal Proces</h3>
+      <p class="viz-intro">Waar grijpen de interventies in op de praatplaat Ideaal Proces? Elke stip is een interventie, gekleurd naar eigenaar. Klik op een stip voor details.</p>
+      <div class="legend" id="ideaal-legend"></div>
+      <div class="plaat-tools">
+        <button type="button" class="btn ghost small" data-zoom="-">−</button>
+        <button type="button" class="btn ghost small" data-zoom="+">+</button>
+        <span class="hint" id="ideaal-count"></span>
+      </div>
+      <div class="plaat-tools" id="ideaal-admin" hidden>
+        <label for="ideaal-kies" style="margin:0">Beheer: plaats</label>
+        <select id="ideaal-kies"></select>
+        <span class="hint">Kies een interventie en klik op de plaat om hem te plaatsen.</span>
+      </div>
+      <div class="plaat-scroll"><div class="plaat view" id="plaat-view"><img src="/ideaal-proces.webp" alt="Praatplaat Ideaal Proces met geplaatste interventies" width="2400" height="1695"></div></div>
+      <p class="hint" style="margin-top:8px">Praatplaat: concept mei 2026, Samenwerkingsagenda Toekomstbestendige Gebiedsontwikkeling (C-creators, TNO, BZK/VRO, IenW, DMI, De Bouwcampus e.a.).</p>
+      <div class="detail-panel" id="ideaal-detail"></div>
+    </div>
+  </section>
+
   <section id="qr" role="tabpanel" aria-labelledby="tab-qr" hidden>
     <div class="card qr-card" id="qr-card">
       <h2>Scan en vul in</h2>
@@ -417,7 +462,7 @@ const ownHtml = (d) => `<span class="own"><i style="background:${colorOf(d)}"></
 
 // ---------- Tabs ----------
 const tabs = [...document.querySelectorAll('[role="tab"]')];
-const RENDER = { matrix: () => renderMatrix(), netwerk: () => renderNetwork(), route: () => renderRoute(), kaart: () => renderHeat(), beheer: () => renderAdmin() };
+const RENDER = { ideaal: () => renderIdeaal(), matrix: () => renderMatrix(), netwerk: () => renderNetwork(), route: () => renderRoute(), kaart: () => renderHeat(), beheer: () => renderAdmin() };
 function show(id) {
   tabs.forEach((t) => {
     const on = t.getAttribute("aria-controls") === id;
@@ -532,6 +577,7 @@ document.getElementById("form").addEventListener("submit", async (e) => {
     naam: document.getElementById("naam").value,
     eigenaar: { programma: document.getElementById("eig-prog").value, onderdeel: document.getElementById("eig-ond").value },
     uitleg: document.getElementById("uitleg").value,
+    positie: formPos,
     fases: [...document.querySelectorAll('input[name="fase"]:checked')].map((c) => c.value)
       .concat(andersBox.checked && andersTekst.value.trim() ? [andersTekst.value.trim()] : []),
     stakeholders: [...document.querySelectorAll(".sh-row[data-sh]")].map((r) => ({
@@ -562,7 +608,7 @@ document.getElementById("form").addEventListener("submit", async (e) => {
     const res = await r.json();
     if (!r.ok) throw new Error(res.fout || "Er ging iets mis.");
     msg.className = "msg ok"; msg.textContent = "Dank je! De interventie staat in de matrix.";
-    e.target.reset(); andersTekst.disabled = true;
+    e.target.reset(); andersTekst.disabled = true; formPos = null; drawFormPin();
     document.getElementById("sh-list").innerHTML = ""; addStakeholderRow();
     await load();
   } catch (err) {
@@ -862,6 +908,68 @@ document.getElementById("bulk-apply").addEventListener("click", async () => {
   } catch (err) { admMsg(err.message, false); }
 });
 
+// ---------- Ideaal Proces: zoom, pin plaatsen en weergave ----------
+let zoom = 100;
+document.querySelectorAll("[data-zoom]").forEach((b) => b.addEventListener("click", () => {
+  zoom = Math.max(100, Math.min(300, zoom + (b.dataset.zoom === "+" ? 50 : -50)));
+  document.querySelectorAll(".plaat").forEach((p) => p.style.setProperty("--zoom", zoom + "%"));
+}));
+const relPos = (el, ev) => { const r = el.getBoundingClientRect(); return { x: Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height)) }; };
+let formPos = null;
+const plaatForm = document.getElementById("plaat-form");
+function drawFormPin() {
+  plaatForm.querySelectorAll(".pin").forEach((p) => p.remove());
+  document.getElementById("pin-status").textContent = formPos ? "Geplaatst. Klik ergens anders om te verplaatsen." : "Nog niet geplaatst.";
+  if (!formPos) return;
+  const pin = document.createElement("span");
+  pin.className = "pin mine"; pin.style.left = formPos.x * 100 + "%"; pin.style.top = formPos.y * 100 + "%";
+  plaatForm.appendChild(pin);
+}
+plaatForm.addEventListener("click", (ev) => { formPos = relPos(plaatForm, ev); drawFormPin(); });
+document.getElementById("pin-wis").addEventListener("click", () => { formPos = null; drawFormPin(); });
+
+function renderIdeaal() {
+  document.getElementById("ideaal-legend").innerHTML = legendHtml();
+  const view = document.getElementById("plaat-view");
+  view.querySelectorAll(".pin").forEach((p) => p.remove());
+  const placed = data.filter((d) => d.positie);
+  document.getElementById("ideaal-count").textContent = `${placed.length} van ${data.length} interventies geplaatst.`;
+  placed.forEach((d) => {
+    const pin = document.createElement("button");
+    pin.type = "button"; pin.className = "pin"; pin.dataset.id = d.id;
+    pin.style.left = d.positie.x * 100 + "%"; pin.style.top = d.positie.y * 100 + "%"; pin.style.background = colorOf(d);
+    pin.setAttribute("aria-label", `${d.naam} (${eigLabel(d)})`);
+    const t = `<strong>${esc(d.naam)}</strong><br>${esc(eigLabel(d))}`;
+    pin.addEventListener("mouseenter", (ev) => showTip(t, ev));
+    pin.addEventListener("mousemove", (ev) => showTip(t, ev));
+    pin.addEventListener("mouseleave", hideTip);
+    pin.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      view.querySelectorAll(".pin.sel").forEach((x) => x.classList.remove("sel")); pin.classList.add("sel");
+      const panel = document.getElementById("ideaal-detail"); panel.innerHTML = detailCard(d);
+      panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+    view.appendChild(pin);
+  });
+  // Beheer: interventies plaatsen
+  const admin = !!getToken();
+  document.getElementById("ideaal-admin").hidden = !admin;
+  view.classList.toggle("view", !admin);
+  if (admin) {
+    const sel = document.getElementById("ideaal-kies"), cur = sel.value;
+    sel.innerHTML = '<option value="">Kies interventie...</option>' + data.map((d) => `<option value="${d.id}">${d.positie ? "✓ " : ""}${esc(d.naam)}</option>`).join("");
+    sel.value = cur;
+  }
+}
+document.getElementById("plaat-view").addEventListener("click", async (ev) => {
+  if (!getToken()) return;
+  const id = document.getElementById("ideaal-kies").value;
+  if (!id) return;
+  try { await adminCall("PUT", id, { positie: relPos(ev.currentTarget, ev) }); await load(); }
+  catch (err) { alertMsg(err.message); }
+});
+const alertMsg = (m) => { const c = document.getElementById("ideaal-count"); c.textContent = "Mislukt: " + m; };
+
 // ---------- QR-code / presentatiemodus ----------
 const qrCard = document.getElementById("qr-card");
 document.getElementById("qr-full").addEventListener("click", async () => {
@@ -876,7 +984,7 @@ qrCard.addEventListener("click", (e) => { if (qrCard.classList.contains("present
 addStakeholderRow();
 const start = location.hash.slice(1);
 if (start === "beheer" || getToken()) document.getElementById("tab-beheer").hidden = false;
-if (["over", "toevoegen", "matrix", "netwerk", "route", "kaart", "qr", "beheer"].includes(start)) show(start);
+if (["over", "toevoegen", "matrix", "netwerk", "route", "kaart", "ideaal", "qr", "beheer"].includes(start)) show(start);
 load();
 </script>
 </body>
