@@ -170,6 +170,22 @@
   .pin.sel { outline: 3px solid #111; outline-offset: 1px; }
   .plaat-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
   .plaat-tools .hint { margin: 0; }
+  .steps-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+  .steps-head h2 { margin: 0; }
+  .stepper { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; flex-wrap: wrap; }
+  .stepper li { font-size: .82rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #eef0f1; color: var(--grey); }
+  .stepper li[aria-current="step"] { background: var(--blue); color: #fff; }
+  .stepper li.done { background: var(--blue-soft); color: var(--blue-dark); }
+  .step-nav { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 18px; }
+  .step.enter { animation: stepIn .45s cubic-bezier(.2,.7,.2,1); }
+  @keyframes stepIn { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .step.enter { animation: none; } }
+  .radio-row { display: flex; gap: 10px 24px; flex-wrap: wrap; }
+  details.alt { margin-top: 14px; border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; }
+  details.alt summary { cursor: pointer; font-weight: 700; color: var(--blue-dark); }
+  .ip-tag { background: #efe9f6; color: #4b2f7a; }
+  .status-tag { font-size: .8rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #eef0f1; color: #333; white-space: nowrap; }
   .btn.small { padding: 6px 12px; font-size: .88rem; }
   .btn.danger { background: #b3261e; }
 </style>
@@ -217,83 +233,103 @@
 
   <section id="toevoegen" role="tabpanel" aria-labelledby="tab-toevoegen" hidden>
     <form class="card" id="form" novalidate>
-      <h2>Interventie toevoegen</h2>
-      <p class="hint">Velden met * zijn verplicht. Invullen kost ongeveer 3 minuten.</p>
-
-      <div class="field">
-        <label for="naam">Naam van de interventie *</label>
-        <input type="text" id="naam" name="naam" required maxlength="200" autocomplete="off">
+      <div class="steps-head">
+        <h2 id="step-title">Interventie toevoegen</h2>
+        <ol class="stepper" aria-label="Voortgang">
+          <li data-s="1" aria-current="step">1. Wie en wat</li><li data-s="2">2. Plek in het proces</li><li data-s="3">3. Toelichting</li>
+        </ol>
       </div>
 
-      <fieldset>
-        <legend>Wie is de eigenaar? *</legend>
-        <p class="hint" style="margin-top:0">Het programma of de organisatie, en het onderdeel dat de interventie trekt. Bijvoorbeeld <em>IOP</em> en <em>Versneller 2</em>.</p>
-        <div class="sh-row" style="grid-template-columns:1fr 1fr">
-          <div><label for="eig-prog">Programma / organisatie *</label>
-            <input type="text" id="eig-prog" list="dl-prog" maxlength="120" autocomplete="off"></div>
-          <div><label for="eig-ond">Onderdeel</label>
-            <input type="text" id="eig-ond" list="dl-ond" maxlength="120" autocomplete="off"></div>
+      <div class="step" data-step="1">
+        <div class="field">
+          <label for="naam">Naam van de interventie *</label>
+          <input type="text" id="naam" maxlength="200" autocomplete="off" placeholder="Bijv. Fastlane met typegoedkeuring">
         </div>
-      </fieldset>
-
-      <div class="field">
-        <label for="uitleg">Uitleg *
-          <span class="hint">Wat houdt het in en wat wil het bereiken?</span>
-        </label>
-        <textarea id="uitleg" name="uitleg" required maxlength="4000"></textarea>
+        <div class="field">
+          <label for="eig-naam">Jouw naam (eigenaar) *</label>
+          <input type="text" id="eig-naam" maxlength="150" autocomplete="name">
+        </div>
+        <div class="field">
+          <label for="eig-email">E-mailadres *</label>
+          <input type="email" id="eig-email" maxlength="200" autocomplete="email">
+        </div>
+        <div class="field">
+          <label for="eig-org">Organisatie *
+            <span class="hint">Bijv. De Bouwcampus, IOP Versneller 2 of Gemeente Rotterdam. Kies uit de lijst of typ zelf.</span></label>
+          <input type="text" id="eig-org" list="dl-org" maxlength="150" autocomplete="organization">
+        </div>
+        <p class="hint">Je naam en organisatie zijn zichtbaar bij de interventie. Je e-mailadres niet; dat gebruiken we alleen om contact op te nemen.</p>
       </div>
 
-      <fieldset>
-        <legend>Waar in het proces grijpt het in? *</legend>
-        <p class="hint" style="margin-top:0">Kies alle fases die van toepassing zijn.</p>
-        <div id="fase-list" class="fase-grid"></div>
-        <div class="anders">
-          <label class="check"><input type="checkbox" id="fase-anders"> Anders, namelijk:</label>
-          <label for="fase-anders-tekst" class="hp">Andere fase</label>
-          <input type="text" id="fase-anders-tekst" maxlength="80" autocomplete="off" disabled>
-        </div>
-      </fieldset>
-
-      <fieldset>
-        <legend>Plaats je interventie op het Ideaal Proces</legend>
-        <p class="hint" style="margin-top:0">Optioneel. Klik of tik op de plek in de praatplaat waar jouw interventie ingrijpt. Klik opnieuw om te verplaatsen. Gebruik + om in te zoomen.</p>
+      <div class="step" data-step="2" hidden>
+        <p style="margin-top:0"><strong>Plaats je interventie in het Ideaal Proces.</strong> Klik of tik op de plek in de praatplaat waar jouw interventie ingrijpt. Klik opnieuw om te verplaatsen.</p>
         <div class="plaat-tools">
-          <button type="button" class="btn ghost small" data-zoom="-">−</button>
-          <button type="button" class="btn ghost small" data-zoom="+">+</button>
-          <button type="button" class="btn ghost small" id="pin-wis">Wis plaats</button>
-          <span class="hint" id="pin-status">Nog niet geplaatst.</span>
+          <button type="button" class="btn ghost small" data-zoom="-" aria-label="Uitzoomen">−</button>
+          <button type="button" class="btn ghost small" data-zoom="+" aria-label="Inzoomen">+</button>
+          <button type="button" class="btn ghost small" id="pin-wis">Wis plek</button>
+          <span class="hint" id="pin-status" aria-live="polite">Nog niet geplaatst.</span>
         </div>
         <div class="plaat-scroll"><div class="plaat" id="plaat-form"><img src="/ideaal-proces.webp" alt="Praatplaat Ideaal Proces: beleid, gebied- en projectfasen, organisatie en rollen" width="2400" height="1695"></div></div>
-      </fieldset>
+        <details class="alt" id="fase-details">
+          <summary>Liever aanvinken? Kies fases uit onze lijst</summary>
+          <div id="fase-list" class="fase-grid" style="margin-top:10px"></div>
+          <div class="anders">
+            <label class="check"><input type="checkbox" id="fase-anders"> Anders, namelijk:</label>
+            <label for="fase-anders-tekst" class="hp">Andere fase</label>
+            <input type="text" id="fase-anders-tekst" maxlength="80" autocomplete="off" disabled>
+          </div>
+        </details>
+      </div>
 
-      <fieldset>
-        <legend>Voor wie is het / op wie heeft het invloed? *</legend>
-        <p class="hint" style="margin-top:0">Kies een bestaande partij uit de lijst of typ een nieuwe. <strong>Algemeen</strong> is het type partij, <strong>concreet</strong> is de rol of persoon daarbinnen.</p>
-        <div id="sh-list"></div>
-        <button type="button" class="btn secondary" id="sh-add">+ Nog een stakeholder</button>
-      </fieldset>
+      <div class="step" data-step="3" hidden>
+        <div class="field">
+          <label for="doel">Wat is het doel? *</label>
+          <textarea id="doel" maxlength="3000" rows="3" placeholder="Bijv. vergunningverlening voor goedgekeurde woonconcepten binnen 10 dagen"></textarea>
+        </div>
+        <div class="field">
+          <label for="verandering">Wat verandert het? *
+            <span class="hint">Voor wie verandert er wat, ten opzichte van nu?</span></label>
+          <textarea id="verandering" maxlength="3000" rows="3"></textarea>
+        </div>
+        <fieldset>
+          <legend>Status *</legend>
+          <div class="radio-row">
+            <label class="check"><input type="radio" name="status" value="Plan"> Plan</label>
+            <label class="check"><input type="radio" name="status" value="In uitvoering"> In uitvoering</label>
+            <label class="check"><input type="radio" name="status" value="Geïmplementeerd"> Geïmplementeerd</label>
+          </div>
+        </fieldset>
+        <details class="alt">
+          <summary>Voor wie is het? (optioneel)</summary>
+          <p class="hint">Algemeen is het type partij, concreet de rol daarbinnen. Bijv. Gemeente / plantoetser.</p>
+          <div id="sh-list"></div>
+          <button type="button" class="btn secondary small" id="sh-add">+ Nog een stakeholder</button>
+        </details>
+        <div class="field" style="margin-top:16px">
+          <label for="opmerking">Nog iets kwijt?
+            <span class="hint">Vrij veld: links, samenwerkingen, vragen of ideeën.</span></label>
+          <textarea id="opmerking" maxlength="3000" rows="3"></textarea>
+        </div>
+      </div>
 
-      <fieldset>
-        <legend>Contact</legend>
-        <div class="field">
-          <label for="c-naam">Je naam</label>
-          <input type="text" id="c-naam" maxlength="150" autocomplete="name">
-        </div>
-        <div class="field">
-          <label for="c-org">Organisatie</label>
-          <input type="text" id="c-org" maxlength="150" autocomplete="organization">
-        </div>
-        <div class="field">
-          <label for="c-email">E-mail <span class="hint">Wordt niet openbaar getoond.</span></label>
-          <input type="email" id="c-email" maxlength="200" autocomplete="email">
-        </div>
-        <label class="check"><input type="checkbox" id="c-ok"> Je mag contact met me opnemen voor meer informatie over deze interventie. Mijn naam en organisatie mogen dan bij de interventie getoond worden.</label>
-      </fieldset>
+      <div class="step" data-step="klaar" hidden>
+        <h3 style="color:var(--blue-head);margin-top:0">Dank je wel!</h3>
+        <p id="klaar-tekst">Je interventie staat in de matrix.</p>
+        <p class="step-nav" style="justify-content:flex-start">
+          <button type="button" class="btn" id="klaar-nog">Nog een interventie toevoegen</button>
+          <button type="button" class="btn secondary" data-goto="ideaal">Bekijk op het Ideaal Proces</button>
+        </p>
+      </div>
 
       <div class="hp" aria-hidden="true"><label for="website">Laat leeg</label><input type="text" id="website" tabindex="-1" autocomplete="off"></div>
-
-      <button class="btn" type="submit" id="submit">Versturen</button>
       <div id="form-msg" class="msg" role="status" aria-live="polite"></div>
+      <div class="step-nav" id="step-nav">
+        <button type="button" class="btn ghost" id="btn-terug" hidden>Vorige</button>
+        <span style="flex:1"></span>
+        <button type="button" class="btn" id="btn-verder">Volgende</button>
+        <button type="button" class="btn secondary" id="btn-nog" hidden>Opslaan en nog een interventie</button>
+        <button type="button" class="btn" id="btn-afronden" hidden>Afronden</button>
+      </div>
     </form>
   </section>
 
@@ -321,6 +357,7 @@
           <button type="button" data-hub="stakeholders" aria-pressed="true">Via stakeholders</button>
           <button type="button" data-hub="fases" aria-pressed="false">Via procesfases</button>
         </span>
+        <span class="seg fase-mode" role="group" aria-label="Welke fases"><button type="button" data-fm="ip" aria-pressed="true">Ideaal Proces</button><button type="button" data-fm="eigen" aria-pressed="false">Onze fases</button></span>
         <label><input type="checkbox" id="net-labels"> Toon alle namen</label>
       </div>
       <div class="legend" id="net-legend"></div>
@@ -339,6 +376,7 @@
       <span class="proposal">Voorstel B</span>
       <h3>Procesroute per eigenaar</h3>
       <p class="viz-intro">Het woningbouwproces van links naar rechts, met per eigenaar een eigen baan. Zo zie je waar in het proces veel gebeurt, waar gaten zitten en welke eigenaren in dezelfde fase actief zijn. Klik op een kaartje voor details.</p>
+      <div class="net-tools"><span class="seg fase-mode" role="group" aria-label="Welke fases"><button type="button" data-fm="ip" aria-pressed="true">Ideaal Proces</button><button type="button" data-fm="eigen" aria-pressed="false">Onze fases</button></span></div>
       <div class="legend" id="route-legend"></div>
       <div class="route-wrap"><div class="route" id="route-grid"></div></div>
       <div class="detail-panel" id="route-detail"></div>
@@ -350,6 +388,7 @@
       <span class="proposal">Voorstel C</span>
       <h3>Stakeholderkaart: wie wordt waar geraakt?</h3>
       <p class="viz-intro">Per stakeholder en procesfase het aantal interventies. Donkere vakken zijn drukke kruispunten: daar is afstemming het meest nodig. Lege vakken kunnen witte vlekken zijn. Klik op een vak om de interventies te zien.</p>
+      <div class="net-tools"><span class="seg fase-mode" role="group" aria-label="Welke fases"><button type="button" data-fm="ip" aria-pressed="true">Ideaal Proces</button><button type="button" data-fm="eigen" aria-pressed="false">Onze fases</button></span></div>
       <div class="seg" role="group" aria-label="Niveau stakeholders" style="margin-bottom:8px">
         <button type="button" data-lvl="abstract" aria-pressed="true">Algemeen</button>
         <button type="button" data-lvl="concreet" aria-pressed="false">Concreet</button>
@@ -409,8 +448,8 @@
       <div id="adm-panel" hidden>
         <p class="hint">Vink interventies aan en zet in één keer de eigenaar, of pas per regel aan. Verwijderen vraagt om een tweede klik.</p>
         <div class="admin-bulk">
-          <div><label for="bulk-prog">Programma / organisatie</label><input type="text" id="bulk-prog" list="dl-prog"></div>
-          <div><label for="bulk-ond">Onderdeel</label><input type="text" id="bulk-ond" list="dl-ond"></div>
+          <div><label for="bulk-prog">Organisatie</label><input type="text" id="bulk-prog" list="dl-org"></div>
+          <div><label for="bulk-ond">Status</label><input type="text" id="bulk-ond" list="dl-status" placeholder="Plan, In uitvoering of Geïmplementeerd"></div>
           <button class="btn" type="button" id="bulk-apply">Toepassen op selectie</button>
         </div>
         <div id="adm-list"></div>
@@ -424,6 +463,8 @@
 
 <datalist id="dl-abstract"></datalist>
 <datalist id="dl-prog"></datalist>
+<datalist id="dl-org"></datalist>
+<datalist id="dl-status"><option value="Plan"><option value="In uitvoering"><option value="Geïmplementeerd"></datalist>
 <datalist id="dl-ond"></datalist>
 <div id="tip" role="tooltip"></div>
 
@@ -444,7 +485,24 @@ const uniq = (arr) => [...new Map(arr.filter(Boolean).map((x) => [norm(x), x])).
 const byNl = (a, b) => a.localeCompare(b, "nl");
 
 // ---------- Eigenaar ----------
-const eigLabel = (d) => [d.eigenaar?.programma, d.eigenaar?.onderdeel].filter(Boolean).join(" / ") || "Eigenaar onbekend";
+const eigLabel = (d) => d.eigenaar?.organisatie || [d.eigenaar?.programma, d.eigenaar?.onderdeel].filter(Boolean).join(" / ") || "Eigenaar onbekend";
+// Ideaal Proces: fases (zelfde indeling als de server) en weergavemodus
+const IP_FASES = ["Beleid (doorlopend)", "Bestaande situatie", "Initiatiefase", "Definitiefase", "Haalbaarheidsfase", "Realisatiefase", "Gebruik & Beheerfase", "End of use fase"];
+const IP_KOLOMMEN = [[0.24, "Bestaande situatie"], [0.28, "Initiatiefase"], [0.39, "Definitiefase"], [0.47, "Haalbaarheidsfase", "Ontwerpfase"], [0.57, "Haalbaarheidsfase", "Voorbereidingsfase"], [0.68, "Realisatiefase"], [0.78, "Gebruik & Beheerfase"], [0.885, "End of use fase"]];
+function ideaalProces(pos) {
+  if (!pos) return null;
+  const { x, y } = pos;
+  const laag = y >= 0.70 ? "Rollen" : y >= 0.53 ? "Organisatie" : x < 0.21 ? "Beleid" : "Gebied en project";
+  if (laag === "Beleid") return { laag, fase: "Beleid (doorlopend)", subfase: "" };
+  let fase = "Bestaande situatie", subfase = "";
+  for (const [x0, f, sf] of IP_KOLOMMEN) if (x >= x0) { fase = f; subfase = sf || ""; }
+  if (x < 0.24) fase = laag === "Gebied en project" ? "Bestaande situatie" : "Initiatiefase";
+  return { laag, fase, subfase };
+}
+const ipLabel = (ip) => ip ? `${ip.fase}${ip.subfase ? " › " + ip.subfase : ""}${ip.laag && ip.laag !== "Gebied en project" && ip.laag !== "Beleid" ? " (" + ip.laag + ")" : ""}` : "";
+let faseMode = "ip";
+const fasesOf = (d) => faseMode === "ip" ? (d.ideaalProces ? [d.ideaalProces.fase] : []) : (d.fases || []);
+const faseCols = () => faseMode === "ip" ? IP_FASES : allFases();
 let ownerColor = new Map();
 function buildOwnerColors() {
   const labels = uniq(data.map(eigLabel)).filter((l) => l !== "Eigenaar onbekend").sort(byNl);
@@ -491,21 +549,26 @@ function detailCard(d) {
   return `<div class="dcard" style="border-left-color:${colorOf(d)}">
     <h4>${esc(d.naam)}</h4>
     <div>${ownHtml(d)}</div>
-    <p style="white-space:pre-wrap">${esc(d.uitleg)}</p>
-    <p>${(d.fases || []).map((f) => `<span class="tag">${esc(f)}</span>`).join("")}</p>
-    <p>${d.stakeholders.map((s) => `<span class="tag">${esc(s.abstract)}${s.concreet ? " / " + esc(s.concreet) : ""}</span>`).join("")}</p>
-    <p class="hint">${d.contact ? `Contact: ${esc(d.contact.naam || "onbekend")}${d.contact.organisatie ? " (" + esc(d.contact.organisatie) + ")" : ""}` : "Geen contactpersoon gedeeld."}</p>
+    ${d.status ? `<p><span class="status-tag">${esc(d.status)}</span></p>` : ""}
+    ${d.doel ? `<p><strong>Doel:</strong> <span style="white-space:pre-wrap">${esc(d.doel)}</span></p>` : ""}
+    ${d.verandering ? `<p><strong>Wat verandert het:</strong> <span style="white-space:pre-wrap">${esc(d.verandering)}</span></p>` : ""}
+    ${d.uitleg ? `<p style="white-space:pre-wrap">${esc(d.uitleg)}</p>` : ""}
+    <p>${d.ideaalProces ? `<span class="tag ip-tag">Ideaal Proces: ${esc(ipLabel(d.ideaalProces))}</span>` : ""}${(d.fases || []).map((f) => `<span class="tag">${esc(f)}</span>`).join("")}</p>
+    ${(d.stakeholders || []).length ? `<p>${d.stakeholders.map((s) => `<span class="tag">${esc(s.abstract)}${s.concreet ? " / " + esc(s.concreet) : ""}</span>`).join("")}</p>` : ""}
+    ${d.opmerking ? `<p class="hint" style="white-space:pre-wrap">${esc(d.opmerking)}</p>` : ""}
+    <p class="hint">${d.eigenaar?.naam ? `Eigenaar: ${esc(d.eigenaar.naam)}${d.eigenaar.organisatie ? " (" + esc(d.eigenaar.organisatie) + ")" : ""}` : d.contact ? `Contact: ${esc(d.contact.naam || "onbekend")}${d.contact.organisatie ? " (" + esc(d.contact.organisatie) + ")" : ""}` : "Geen contactpersoon gedeeld."}</p>
   </div>`;
 }
 
 // ---------- Suggesties ----------
-function abstractOptions() { return uniq([...BASIS, ...data.flatMap((d) => d.stakeholders.map((s) => s.abstract))]).sort(byNl); }
+function abstractOptions() { return uniq([...BASIS, ...data.flatMap((d) => (d.stakeholders || []).map((s) => s.abstract))]).sort(byNl); }
 function concreetOptions(abstract) {
-  return uniq(data.flatMap((d) => d.stakeholders).filter((s) => s.concreet && (!abstract || norm(s.abstract) === norm(abstract))).map((s) => s.concreet)).sort(byNl);
+  return uniq(data.flatMap((d) => d.stakeholders || []).filter((s) => s.concreet && (!abstract || norm(s.abstract) === norm(abstract))).map((s) => s.concreet)).sort(byNl);
 }
 const opts = (list) => list.map((o) => `<option value="${esc(o)}">`).join("");
 function refreshDatalists() {
   document.getElementById("dl-abstract").innerHTML = opts(abstractOptions());
+  document.getElementById("dl-org").innerHTML = opts(uniq(["De Bouwcampus", "IOP Programmalijn 1", "IOP Versneller 1", "IOP Versneller 2", "IOP Broedplaats", "IOP Ecosysteem & Opschaling", ...data.map(eigLabel).filter((l) => l !== "Eigenaar onbekend")]).sort(byNl));
   document.getElementById("dl-prog").innerHTML = opts(uniq(["IOP", ...data.map((d) => d.eigenaar?.programma)]).sort(byNl));
   document.getElementById("dl-ond").innerHTML = opts(uniq(["Programmalijn 1", "Versneller 1", "Versneller 2", "Broedplaats", "Ecosysteem & Opschaling", ...data.map((d) => d.eigenaar?.onderdeel)]).sort(byNl));
   document.querySelectorAll(".sh-row[data-sh]").forEach(updateConcreetList);
@@ -546,7 +609,7 @@ function allFases() {
 }
 function fillFilters() {
   const fs = document.getElementById("fase-filter"), hf = fs.value;
-  fs.innerHTML = '<option value="">Alle fases</option>' + allFases().map((f) => `<option>${esc(f)}</option>`).join("");
+  fs.innerHTML = '<option value="">Alle fases</option><optgroup label="Ideaal Proces">' + IP_FASES.map((f) => `<option value="ip:${esc(f)}">${esc(f)}</option>`).join("") + '</optgroup><optgroup label="Onze fases">' + allFases().map((f) => `<option>${esc(f)}</option>`).join("") + "</optgroup>";
   fs.value = hf;
   const es = document.getElementById("eig-filter"), he = es.value;
   es.innerHTML = '<option value="">Alle eigenaren</option>' + uniq(data.map(eigLabel)).sort(byNl).map((f) => `<option>${esc(f)}</option>`).join("");
@@ -568,53 +631,106 @@ async function load() {
   RENDER[activeTab()]?.();
 }
 
-// ---------- Formulier ----------
-document.getElementById("form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const msg = document.getElementById("form-msg");
-  const btn = document.getElementById("submit");
+// ---------- Formulier in stappen ----------
+const form = document.getElementById("form");
+const msg = document.getElementById("form-msg");
+let step = 1;
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const val = (id) => document.getElementById(id).value.trim();
+const gekozenFases = () => [...document.querySelectorAll('input[name="fase"]:checked')].map((c) => c.value)
+  .concat(andersBox.checked && andersTekst.value.trim() ? [andersTekst.value.trim()] : []);
+const fout = (t) => { msg.className = "msg err"; msg.textContent = t; };
+function checkStep(n) {
+  const f = [];
+  if (n === 1) {
+    if (!val("naam")) f.push("de naam van de interventie");
+    if (!val("eig-naam")) f.push("je naam");
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val("eig-email"))) f.push("een geldig e-mailadres");
+    if (!val("eig-org")) f.push("je organisatie");
+  }
+  if (n === 2) {
+    if (andersBox.checked && !andersTekst.value.trim()) f.push("de andere fase (of vink Anders uit)");
+    else if (!formPos && !gekozenFases().length) f.push("een plek op de praatplaat, of vink minstens één fase aan");
+  }
+  if (n === 3) {
+    if (!val("doel")) f.push("het doel");
+    if (!val("verandering")) f.push("wat het verandert");
+    if (!document.querySelector('input[name="status"]:checked')) f.push("de status");
+  }
+  if (f.length) { fout("Vul nog in: " + f.join(", ") + "."); return false; }
+  msg.className = "msg"; msg.textContent = ""; return true;
+}
+function goStep(n) {
+  step = n;
+  form.querySelectorAll(".step").forEach((el) => {
+    const on = el.dataset.step === String(n);
+    el.hidden = !on;
+    if (on && !reduceMotion) { el.classList.remove("enter"); void el.offsetWidth; el.classList.add("enter"); }
+  });
+  document.querySelectorAll(".stepper li").forEach((li) => {
+    const s2 = +li.dataset.s;
+    li.toggleAttribute("aria-current", s2 === n); if (s2 === n) li.setAttribute("aria-current", "step");
+    li.classList.toggle("done", typeof n === "number" ? s2 < n : true);
+  });
+  const nav = n === "klaar";
+  document.getElementById("step-nav").hidden = nav;
+  document.getElementById("btn-terug").hidden = n === 1;
+  document.getElementById("btn-verder").hidden = n === 3;
+  document.getElementById("btn-nog").hidden = n !== 3;
+  document.getElementById("btn-afronden").hidden = n !== 3;
+  form.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+  const first = form.querySelector(`.step[data-step="${n}"] input, .step[data-step="${n}"] textarea, .step[data-step="${n}"] button`);
+  if (first && n !== 2) setTimeout(() => first.focus({ preventScroll: true }), reduceMotion ? 0 : 450);
+}
+document.getElementById("btn-verder").addEventListener("click", () => { if (checkStep(step)) goStep(step + 1); });
+document.getElementById("btn-terug").addEventListener("click", () => { msg.className = "msg"; msg.textContent = ""; goStep(step - 1); });
+form.addEventListener("submit", (e) => e.preventDefault());
+form.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.tagName === "INPUT" && e.target.type !== "checkbox" && e.target.type !== "radio") { e.preventDefault(); if (step < 3) document.getElementById("btn-verder").click(); } });
+
+function resetInterventie() {
+  ["naam", "doel", "verandering", "opmerking"].forEach((id) => { document.getElementById(id).value = ""; });
+  document.querySelectorAll('input[name="status"], input[name="fase"]').forEach((c) => { c.checked = false; });
+  andersBox.checked = false; andersTekst.value = ""; andersTekst.disabled = true;
+  formPos = null; drawFormPin();
+  document.getElementById("sh-list").innerHTML = ""; addStakeholderRow();
+}
+async function verstuur(nogEen) {
+  if (!checkStep(3)) return;
   const payload = {
-    naam: document.getElementById("naam").value,
-    eigenaar: { programma: document.getElementById("eig-prog").value, onderdeel: document.getElementById("eig-ond").value },
-    uitleg: document.getElementById("uitleg").value,
+    naam: val("naam"),
+    eigenaar: { naam: val("eig-naam"), email: val("eig-email"), organisatie: val("eig-org") },
     positie: formPos,
-    fases: [...document.querySelectorAll('input[name="fase"]:checked')].map((c) => c.value)
-      .concat(andersBox.checked && andersTekst.value.trim() ? [andersTekst.value.trim()] : []),
-    stakeholders: [...document.querySelectorAll(".sh-row[data-sh]")].map((r) => ({
-      abstract: r.querySelector(".sh-a").value, concreet: r.querySelector(".sh-c").value,
-    })).filter((s) => s.abstract.trim()),
-    contact: {
-      naam: document.getElementById("c-naam").value,
-      organisatie: document.getElementById("c-org").value,
-      email: document.getElementById("c-email").value,
-      toestemming: document.getElementById("c-ok").checked,
-    },
+    fases: gekozenFases(),
+    doel: val("doel"), verandering: val("verandering"),
+    status: document.querySelector('input[name="status"]:checked')?.value || "",
+    stakeholders: [...document.querySelectorAll(".sh-row[data-sh]")].map((r) => ({ abstract: r.querySelector(".sh-a").value, concreet: r.querySelector(".sh-c").value })).filter((x) => x.abstract.trim()),
+    opmerking: val("opmerking"),
     website: document.getElementById("website").value,
   };
-
-  const fouten = [];
-  if (!payload.naam.trim()) fouten.push("de naam van de interventie");
-  if (!payload.eigenaar.programma.trim()) fouten.push("de eigenaar (programma of organisatie)");
-  if (!payload.uitleg.trim()) fouten.push("de uitleg");
-  if (andersBox.checked && !andersTekst.value.trim()) fouten.push("de andere fase (of vink Anders uit)");
-  else if (!payload.fases.length) fouten.push("minstens één fase");
-  if (!payload.stakeholders.length) fouten.push("minstens één stakeholder (algemeen)");
-  if (payload.contact.toestemming && !payload.contact.email.trim()) fouten.push("je e-mailadres (je gaf toestemming voor contact)");
-  if (fouten.length) { msg.className = "msg err"; msg.textContent = "Vul nog in: " + fouten.join(", ") + "."; return; }
-
-  btn.disabled = true; btn.textContent = "Bezig met versturen...";
+  const knoppen = [document.getElementById("btn-nog"), document.getElementById("btn-afronden")];
+  knoppen.forEach((b) => { b.disabled = true; });
   try {
     const r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
     const res = await r.json();
     if (!r.ok) throw new Error(res.fout || "Er ging iets mis.");
-    msg.className = "msg ok"; msg.textContent = "Dank je! De interventie staat in de matrix.";
-    e.target.reset(); andersTekst.disabled = true; formPos = null; drawFormPin();
-    document.getElementById("sh-list").innerHTML = ""; addStakeholderRow();
+    const naam = payload.naam;
+    resetInterventie();
     await load();
+    if (nogEen) {
+      msg.className = "msg ok"; msg.textContent = `"${naam}" is opgeslagen. Vul de volgende in; je gegevens staan er al.`;
+      goStep(1);
+    } else {
+      msg.className = "msg"; msg.textContent = "";
+      document.getElementById("klaar-tekst").textContent = `"${naam}" staat in de matrix en op het Ideaal Proces. Bedankt voor het delen!`;
+      goStep("klaar");
+    }
   } catch (err) {
-    msg.className = "msg err"; msg.textContent = err.message || "Er ging iets mis. Probeer het later opnieuw.";
-  } finally { btn.disabled = false; btn.textContent = "Versturen"; }
-});
+    fout(err.message || "Er ging iets mis. Probeer het later opnieuw.");
+  } finally { knoppen.forEach((b) => { b.disabled = false; }); }
+}
+document.getElementById("btn-nog").addEventListener("click", () => verstuur(true));
+document.getElementById("btn-afronden").addEventListener("click", () => verstuur(false));
+document.getElementById("klaar-nog").addEventListener("click", () => { goStep(1); });
 
 // ---------- Matrix ----------
 function renderMatrix() {
@@ -622,25 +738,26 @@ function renderMatrix() {
   const q = norm(document.getElementById("zoek").value);
   const fase = document.getElementById("fase-filter").value;
   const eig = document.getElementById("eig-filter").value;
-  const rows = data.filter((d) => (!fase || (d.fases || []).includes(fase)) && (!eig || eigLabel(d) === eig)).filter((d) => !q ||
+  const faseOk = (d) => !fase || (fase.startsWith("ip:") ? d.ideaalProces?.fase === fase.slice(3) : (d.fases || []).includes(fase));
+  const rows = data.filter((d) => faseOk(d) && (!eig || eigLabel(d) === eig)).filter((d) => !q ||
     norm(d.naam).includes(q) || norm(d.uitleg).includes(q) || norm(eigLabel(d)).includes(q) || (d.fases || []).some((f) => norm(f).includes(q)) ||
-    d.stakeholders.some((s) => norm(s.abstract).includes(q) || norm(s.concreet).includes(q)));
+    (d.stakeholders || []).some((s) => norm(s.abstract).includes(q) || norm(s.concreet).includes(q)) || norm(d.doel).includes(q) || norm(d.verandering).includes(q));
 
   if (!data.length) { wrap.innerHTML = '<p class="empty">Nog geen interventies. Voeg de eerste toe!</p>'; return; }
   if (!rows.length) { wrap.innerHTML = '<p class="empty">Niets gevonden.</p>'; return; }
 
-  const cols = uniq(rows.flatMap((d) => d.stakeholders.map((s) => s.abstract))).sort(byNl);
-  let html = `<table><caption class="hp">Interventies per eigenaar, fase en stakeholder</caption><thead><tr><th class="row-head" scope="col">Interventie</th><th scope="col">Eigenaar</th><th scope="col">Fase</th>`;
+  const cols = uniq(rows.flatMap((d) => (d.stakeholders || []).map((s) => s.abstract))).sort(byNl);
+  let html = `<table><caption class="hp">Interventies per eigenaar, fase en stakeholder</caption><thead><tr><th class="row-head" scope="col">Interventie</th><th scope="col">Eigenaar</th><th scope="col">Status</th><th scope="col">Fase</th>`;
   html += cols.map((c) => `<th scope="col">${esc(c)}</th>`).join("") + "</tr></thead><tbody>";
   rows.forEach((d) => {
-    html += `<tr class="int-row" tabindex="0" aria-expanded="false"><th scope="row">${esc(d.naam)}</th><td>${ownHtml(d)}</td><td>${(d.fases || []).map((f) => `<span class="tag">${esc(f)}</span>`).join("")}</td>`;
+    html += `<tr class="int-row" tabindex="0" aria-expanded="false"><th scope="row">${esc(d.naam)}</th><td>${ownHtml(d)}</td><td>${d.status ? `<span class="status-tag">${esc(d.status)}</span>` : ""}</td><td>${d.ideaalProces ? `<span class="tag ip-tag">${esc(ipLabel(d.ideaalProces))}</span>` : ""}${(d.fases || []).map((f) => `<span class="tag">${esc(f)}</span>`).join("")}</td>`;
     html += cols.map((c) => {
-      const hits = d.stakeholders.filter((s) => norm(s.abstract) === norm(c));
+      const hits = (d.stakeholders || []).filter((s) => norm(s.abstract) === norm(c));
       if (!hits.length) return '<td class="cell"></td>';
       const label = hits.map((s) => s.concreet).filter(Boolean).join(", ") || "✓";
       return `<td class="cell"><span class="dot">${esc(label)}</span></td>`;
     }).join("");
-    html += `</tr><tr class="detail" hidden><td colspan="${cols.length + 3}">${detailCard(d)}<p class="hint" style="margin:0">Toegevoegd ${new Date(d.aangemaakt).toLocaleDateString("nl-NL")}</p></td></tr>`;
+    html += `</tr><tr class="detail" hidden><td colspan="${cols.length + 4}">${detailCard(d)}<p class="hint" style="margin:0">Toegevoegd ${new Date(d.aangemaakt).toLocaleDateString("nl-NL")}</p></td></tr>`;
   });
   wrap.innerHTML = html + "</tbody></table>";
   wrap.querySelectorAll("tr.int-row").forEach((tr) => {
@@ -660,7 +777,7 @@ document.querySelectorAll("[data-hub]").forEach((b) => b.addEventListener("click
   renderNetwork();
 }));
 document.getElementById("net-labels").addEventListener("change", renderNetwork);
-const hubsOf = (d) => hubMode === "fases" ? uniq(d.fases || []) : uniq(d.stakeholders.map((s) => s.abstract));
+const hubsOf = (d) => hubMode === "fases" ? uniq(fasesOf(d)) : uniq((d.stakeholders || []).map((s) => s.abstract));
 
 function layout(nodes, links, W, H) {
   // Fruchterman-Reingold, deterministische startposities
@@ -757,7 +874,7 @@ function renderNetwork() {
   });
 
   // Meeste overlap (stakeholders + fases), tussen verschillende eigenaren
-  const sets = data.map((d) => new Set([...d.stakeholders.map((s) => "s:" + norm(s.abstract)), ...(d.fases || []).filter((f) => f !== "Procesbreed").map((f) => "f:" + norm(f))]));
+  const sets = data.map((d) => new Set([...(d.stakeholders || []).map((s) => "s:" + norm(s.abstract)), ...fasesOf(d).filter((f) => f !== "Procesbreed").map((f) => "f:" + norm(f))]));
   const pairs = [];
   for (let i = 0; i < data.length; i++) for (let j = i + 1; j < data.length; j++) {
     if (eigLabel(data[i]) === eigLabel(data[j])) continue;
@@ -774,24 +891,30 @@ function renderNetwork() {
     || '<li class="why">Nog geen duidelijke overlap tussen verschillende eigenaren.</li>';
 }
 
+document.querySelectorAll("[data-fm]").forEach((b) => b.addEventListener("click", () => {
+  faseMode = b.dataset.fm;
+  document.querySelectorAll("[data-fm]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.fm === faseMode));
+  RENDER[activeTab()]?.();
+}));
+
 // ---------- Voorstel B: procesroute ----------
 function renderRoute() {
   document.getElementById("route-legend").innerHTML = legendHtml();
   const grid = document.getElementById("route-grid");
-  const fases = allFases();
+  const fases = faseCols();
   const owners = uniq(data.map(eigLabel)).sort(byNl);
   grid.style.gridTemplateColumns = `180px repeat(${fases.length}, minmax(130px, 1fr))`;
-  let html = `<div class="rh">Eigenaar</div>` + fases.map((f, i) => `<div class="rh" title="${esc(f)}">${i < fases.length - 1 ? (i + 1) + ". " : ""}${esc(f)}</div>`).join("");
+  let html = `<div class="rh">Eigenaar</div>` + fases.map((f, i) => `<div class="rh" title="${esc(f)}">${faseMode === "ip" || i < fases.length - 1 ? (i + 1) + ". " : ""}${esc(f)}</div>`).join("");
   owners.forEach((o) => {
     const col = ownerColor.get(o) || OVERIG;
     html += `<div class="lane"><i style="background:${col}"></i>${esc(o)}</div>`;
     fases.forEach((f) => {
-      const items = data.filter((d) => eigLabel(d) === o && (d.fases || []).includes(f));
+      const items = data.filter((d) => eigLabel(d) === o && fasesOf(d).includes(f));
       html += `<div>${items.map((d) => `<button type="button" class="chip" data-id="${d.id}" style="border-left-color:${col}">${esc(d.naam)}</button>`).join("")}</div>`;
     });
   });
   // Totaalrij
-  html += `<div class="lane">Aantal</div>` + fases.map((f) => `<div class="hint" style="font-weight:700">${data.filter((d) => (d.fases || []).includes(f)).length}</div>`).join("");
+  html += `<div class="lane">Aantal</div>` + fases.map((f) => `<div class="hint" style="font-weight:700">${data.filter((d) => fasesOf(d).includes(f)).length}</div>`).join("");
   grid.innerHTML = data.length ? html : '<p class="empty">Nog geen interventies.</p>';
   grid.querySelectorAll(".chip").forEach((c) => c.addEventListener("click", () => {
     grid.querySelectorAll(".chip.sel").forEach((x) => x.classList.remove("sel"));
@@ -814,10 +937,10 @@ const shKey = (s) => heatLvl === "concreet" ? (s.concreet ? `${s.abstract} / ${s
 function renderHeat() {
   const wrap = document.getElementById("heat-wrap");
   if (!data.length) { wrap.innerHTML = '<p class="empty">Nog geen interventies.</p>'; return; }
-  const fases = allFases();
-  const rowsAll = uniq(data.flatMap((d) => d.stakeholders.map(shKey)));
-  const hits = (r, f) => data.filter((d) => d.stakeholders.some((s) => norm(shKey(s)) === norm(r)) && (d.fases || []).includes(f));
-  const total = (r) => data.filter((d) => d.stakeholders.some((s) => norm(shKey(s)) === norm(r))).length;
+  const fases = faseCols();
+  const rowsAll = uniq(data.flatMap((d) => (d.stakeholders || []).map(shKey)));
+  const hits = (r, f) => data.filter((d) => (d.stakeholders || []).some((s) => norm(shKey(s)) === norm(r)) && fasesOf(d).includes(f));
+  const total = (r) => data.filter((d) => (d.stakeholders || []).some((s) => norm(shKey(s)) === norm(r))).length;
   const rows = rowsAll.sort((a, b) => total(b) - total(a) || byNl(a, b));
   const max = Math.max(1, ...rows.flatMap((r) => fases.map((f) => hits(r, f).length)));
   const step = (n) => RAMP[Math.min(RAMP.length - 1, Math.round(((n - 1) / Math.max(max - 1, 1)) * (RAMP.length - 1)))];
@@ -876,8 +999,8 @@ function renderAdmin() {
   list.innerHTML = data.map((d) => `<div class="admin-row" data-id="${d.id}">
       <input type="checkbox" class="adm-sel" aria-label="Selecteer ${esc(d.naam)}">
       <span class="nm">${esc(d.naam)}</span>
-      <input type="text" class="adm-prog" list="dl-prog" value="${esc(d.eigenaar?.programma)}" aria-label="Programma">
-      <input type="text" class="adm-ond" list="dl-ond" value="${esc(d.eigenaar?.onderdeel)}" aria-label="Onderdeel">
+      <input type="text" class="adm-org" list="dl-org" value="${esc(eigLabel(d) === "Eigenaar onbekend" ? "" : eigLabel(d))}" aria-label="Organisatie">
+      <input type="text" class="adm-st" list="dl-status" value="${esc(d.status)}" aria-label="Status">
       <button type="button" class="btn small adm-save">Opslaan</button>
       <button type="button" class="btn small ghost adm-del">Verwijder</button>
     </div>`).join("") || '<p class="empty">Nog geen interventies.</p>';
@@ -885,7 +1008,8 @@ function renderAdmin() {
     const id = row.dataset.id;
     row.querySelector(".adm-save").addEventListener("click", async () => {
       try {
-        await adminCall("PUT", id, { eigenaar: { programma: row.querySelector(".adm-prog").value, onderdeel: row.querySelector(".adm-ond").value } });
+        const st = row.querySelector(".adm-st").value.trim();
+        await adminCall("PUT", id, { eigenaar: { organisatie: row.querySelector(".adm-org").value }, ...(st ? { status: st } : {}) });
         admMsg("Opgeslagen.", true); await load();
       } catch (err) { admMsg(err.message, false); if (/toegang/i.test(err.message)) { setToken(""); renderAdmin(); } }
     });
@@ -898,13 +1022,13 @@ function renderAdmin() {
   });
 }
 document.getElementById("bulk-apply").addEventListener("click", async () => {
-  const prog = document.getElementById("bulk-prog").value, ond = document.getElementById("bulk-ond").value;
+  const prog = document.getElementById("bulk-prog").value, st = document.getElementById("bulk-ond").value.trim();
   const ids = [...document.querySelectorAll(".admin-row")].filter((r) => r.querySelector(".adm-sel").checked).map((r) => r.dataset.id);
   if (!ids.length) { admMsg("Vink eerst interventies aan.", false); return; }
-  if (!prog.trim()) { admMsg("Vul minstens het programma in.", false); return; }
+  if (!prog.trim() && !st) { admMsg("Vul een organisatie of status in.", false); return; }
   try {
-    for (const id of ids) await adminCall("PUT", id, { eigenaar: { programma: prog, onderdeel: ond } });
-    admMsg(`Eigenaar gezet voor ${ids.length} interventies.`, true); await load();
+    for (const id of ids) await adminCall("PUT", id, { ...(prog.trim() ? { eigenaar: { organisatie: prog } } : {}), ...(st ? { status: st } : {}) });
+    admMsg(`Bijgewerkt: ${ids.length} interventies.`, true); await load();
   } catch (err) { admMsg(err.message, false); }
 });
 
@@ -919,7 +1043,7 @@ let formPos = null;
 const plaatForm = document.getElementById("plaat-form");
 function drawFormPin() {
   plaatForm.querySelectorAll(".pin").forEach((p) => p.remove());
-  document.getElementById("pin-status").textContent = formPos ? "Geplaatst. Klik ergens anders om te verplaatsen." : "Nog niet geplaatst.";
+  document.getElementById("pin-status").innerHTML = formPos ? `Geplaatst in <strong>${esc(ipLabel(ideaalProces(formPos)))}</strong>. Klik ergens anders om te verplaatsen.` : "Nog niet geplaatst.";
   if (!formPos) return;
   const pin = document.createElement("span");
   pin.className = "pin mine"; pin.style.left = formPos.x * 100 + "%"; pin.style.top = formPos.y * 100 + "%";

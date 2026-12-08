@@ -13,6 +13,24 @@ const json = (data, status = 200) =>
   });
 
 const ID_RE = /^[0-9a-f-]{36}$/i;
+const STATUSSEN = ["Plan", "In uitvoering", "Geïmplementeerd"];
+
+// Indeling van de praatplaat Ideaal Proces (x/y als fractie van de afbeelding)
+const IP_KOLOMMEN = [
+  [0.24, "Bestaande situatie"], [0.28, "Initiatiefase"], [0.39, "Definitiefase"],
+  [0.47, "Haalbaarheidsfase", "Ontwerpfase"], [0.57, "Haalbaarheidsfase", "Voorbereidingsfase"],
+  [0.68, "Realisatiefase"], [0.78, "Gebruik & Beheerfase"], [0.885, "End of use fase"],
+];
+export function ideaalProces(pos) {
+  if (!pos) return null;
+  const { x, y } = pos;
+  const laag = y >= 0.70 ? "Rollen" : y >= 0.53 ? "Organisatie" : x < 0.21 ? "Beleid" : "Gebied en project";
+  if (laag === "Beleid") return { laag, fase: "Beleid (doorlopend)", subfase: "" };
+  let fase = "Bestaande situatie", subfase = "";
+  for (const [x0, f, sf] of IP_KOLOMMEN) if (x >= x0) { fase = f; subfase = sf || ""; }
+  if (x < 0.24) fase = laag === "Gebied en project" ? "Bestaande situatie" : "Initiatiefase";
+  return { laag, fase, subfase };
+}
 
 async function allEntries() {
   const s = store();
@@ -21,20 +39,28 @@ async function allEntries() {
   return items.filter(Boolean).sort((a, b) => (a.aangemaakt < b.aangemaakt ? 1 : -1));
 }
 
-const eigenaarLabel = (e) => [e?.programma, e?.onderdeel].filter(Boolean).join(" / ");
+const eigenaarLabel = (e) => e?.organisatie || [e?.programma, e?.onderdeel].filter(Boolean).join(" / ");
 
 // Publieke weergave: e-mail wordt nooit gedeeld, naam/organisatie alleen bij toestemming.
 function publicView(e) {
   return {
     id: e.id,
     naam: e.naam,
-    uitleg: e.uitleg,
-    eigenaar: e.eigenaar || { programma: "", onderdeel: "" },
+    uitleg: e.uitleg || "",
+    doel: e.doel || "",
+    verandering: e.verandering || "",
+    status: e.status || "",
+    opmerking: e.opmerking || "",
+    eigenaar: {
+      naam: e.eigenaar?.naam || "", organisatie: e.eigenaar?.organisatie || "",
+      programma: e.eigenaar?.programma || "", onderdeel: e.eigenaar?.onderdeel || "",
+    },
+    ideaalProces: ideaalProces(e.positie),
     fases: e.fases || [],
     positie: e.positie || null,
-    stakeholders: e.stakeholders,
+    stakeholders: e.stakeholders || [],
     aangemaakt: e.aangemaakt,
-    contact: e.contact.toestemming
+    contact: e.contact?.toestemming
       ? { naam: e.contact.naam, organisatie: e.contact.organisatie }
       : null,
   };
@@ -42,16 +68,24 @@ function publicView(e) {
 
 function toCsv(entries) {
   const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const head = ["id", "aangemaakt", "interventie", "eigenaar", "uitleg", "fases", "stakeholders", "contact_naam", "contact_organisatie", "contact_email", "toestemming_contact"];
-  const rows = entries.map((e) => [
-    e.id, e.aangemaakt, e.naam, eigenaarLabel(e.eigenaar), e.uitleg, (e.fases || []).join("; "),
-    e.stakeholders.map((s) => `${s.abstract}${s.concreet ? " / " + s.concreet : ""}`).join("; "),
-    e.contact.naam, e.contact.organisatie, e.contact.email, e.contact.toestemming ? "ja" : "nee",
-  ]);
+  const head = ["id", "aangemaakt", "interventie", "eigenaar_naam", "eigenaar_email", "organisatie", "doel", "wat_verandert", "status", "ideaal_proces_fase", "ideaal_proces_laag", "eigen_fases", "stakeholders", "opmerking", "uitleg_oud"];
+  const rows = entries.map((e) => {
+    const ip = ideaalProces(e.positie);
+    return [
+      e.id, e.aangemaakt, e.naam, e.eigenaar?.naam, e.eigenaar?.email || e.contact?.email, eigenaarLabel(e.eigenaar),
+      e.doel, e.verandering, e.status, ip ? [ip.fase, ip.subfase].filter(Boolean).join(" / ") : "", ip?.laag || "",
+      (e.fases || []).join("; "),
+      (e.stakeholders || []).map((s) => `${s.abstract}${s.concreet ? " / " + s.concreet : ""}`).join("; "),
+      e.opmerking, e.uitleg,
+    ];
+  });
   return "﻿" + [head, ...rows].map((r) => r.map(esc).join(";")).join("\r\n");
 }
 
 const parseEigenaar = (e) => ({
+  naam: clean(e?.naam, 150),
+  organisatie: clean(e?.organisatie, 150),
+  email: clean(e?.email, 200),
   programma: clean(e?.programma, 120),
   onderdeel: clean(e?.onderdeel, 120),
 });
@@ -102,31 +136,31 @@ export default async (req) => {
     if (clean(body.website)) return json({ ok: true }); // honeypot tegen spam
 
     const naam = clean(body.naam, 200);
-    const uitleg = clean(body.uitleg, 4000);
     const eigenaar = parseEigenaar(body.eigenaar);
+    const doel = clean(body.doel, 3000);
+    const verandering = clean(body.verandering, 3000);
+    const status = STATUSSEN.includes(body.status) ? body.status : "";
+    const opmerking = clean(body.opmerking, 3000);
     const fases = parseFases(body.fases);
-    const stakeholders = parseStakeholders(body.stakeholders);
     const positie = parsePositie(body.positie);
+    const stakeholders = parseStakeholders(body.stakeholders);
 
-    const c = body.contact || {};
-    const contact = {
-      naam: clean(c.naam, 150),
-      organisatie: clean(c.organisatie, 150),
-      email: clean(c.email, 200),
-      toestemming: c.toestemming === true,
-    };
-
-    if (!naam || !uitleg || !eigenaar.programma || stakeholders.length === 0 || fases.length === 0) {
-      return json({ fout: "Vul de naam, de eigenaar, de uitleg, minstens één fase en minstens één stakeholder in." }, 400);
-    }
-    if (contact.toestemming && !contact.email) {
-      return json({ fout: "Vul een e-mailadres in als we je mogen benaderen." }, 400);
-    }
+    const fouten = [];
+    if (!naam) fouten.push("naam van de interventie");
+    if (!eigenaar.naam) fouten.push("je naam");
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(eigenaar.email)) fouten.push("een geldig e-mailadres");
+    if (!eigenaar.organisatie) fouten.push("organisatie");
+    if (!positie && !fases.length) fouten.push("een plek op het Ideaal Proces of minstens één fase");
+    if (!doel) fouten.push("het doel");
+    if (!verandering) fouten.push("wat het verandert");
+    if (!status) fouten.push("de status");
+    if (fouten.length) return json({ fout: "Vul nog in: " + fouten.join(", ") + "." }, 400);
 
     const entry = {
       id: crypto.randomUUID(),
       aangemaakt: new Date().toISOString(),
-      naam, uitleg, eigenaar, fases, positie, stakeholders, contact,
+      naam, eigenaar, doel, verandering, status, opmerking, fases, positie, stakeholders,
+      contact: { naam: eigenaar.naam, organisatie: eigenaar.organisatie, email: eigenaar.email, toestemming: true },
     };
     await store().setJSON(entry.id, entry);
     return json(publicView(entry), 201);
@@ -151,7 +185,14 @@ export default async (req) => {
     const updated = { ...current, gewijzigd: new Date().toISOString() };
     if ("naam" in body) updated.naam = clean(body.naam, 200) || current.naam;
     if ("uitleg" in body) updated.uitleg = clean(body.uitleg, 4000) || current.uitleg;
-    if ("eigenaar" in body) updated.eigenaar = parseEigenaar(body.eigenaar);
+    if ("eigenaar" in body) {
+      const ne = parseEigenaar(body.eigenaar);
+      updated.eigenaar = { ...(current.eigenaar || {}) };
+      for (const k of Object.keys(body.eigenaar || {})) if (k in ne) updated.eigenaar[k] = ne[k];
+    }
+    if ("status" in body && STATUSSEN.includes(body.status)) updated.status = body.status;
+    if ("doel" in body) updated.doel = clean(body.doel, 3000);
+    if ("verandering" in body) updated.verandering = clean(body.verandering, 3000);
     if ("fases" in body) { const f = parseFases(body.fases); if (f.length) updated.fases = f; }
     if ("positie" in body) updated.positie = parsePositie(body.positie);
     if ("stakeholders" in body) { const st = parseStakeholders(body.stakeholders); if (st.length) updated.stakeholders = st; }
