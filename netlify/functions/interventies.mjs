@@ -68,7 +68,7 @@ function publicView(e) {
 
 function toCsv(entries) {
   const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const head = ["id", "aangemaakt", "interventie", "eigenaar_naam", "eigenaar_email", "email_delen_toegestaan", "organisatie", "doel", "wat_verandert", "status", "ideaal_proces_fase", "ideaal_proces_laag", "positie_x", "positie_y", "eigen_fases", "stakeholders", "opmerking", "uitleg_oud"];
+  const head = ["id", "aangemaakt", "interventie", "eigenaar_naam", "eigenaar_email", "email_delen_toegestaan", "organisatie", "doel", "wat_verandert", "status", "ideaal_proces_fase", "ideaal_proces_laag", "positie_x", "positie_y", "eigen_fases", "stakeholders", "opmerking", "uitleg_oud", "bron", "apparaat_id", "sessie_id", "volgnummer_in_sessie", "invultijd_sec", "apparaat_type", "gewijzigd"];
   const rows = entries.map((e) => {
     const ip = ideaalProces(e.positie);
     return [
@@ -77,6 +77,7 @@ function toCsv(entries) {
       (e.fases || []).join("; "),
       (e.stakeholders || []).map((s) => `${s.abstract}${s.concreet ? " / " + s.concreet : ""}`).join("; "),
       e.opmerking, e.uitleg,
+      e.meta?.bron, e.meta?.apparaat, e.meta?.sessie, e.meta?.volgnummer ?? "", e.meta?.invultijdSec ?? "", e.meta?.apparaatType, e.gewijzigd || "",
     ];
   });
   return "﻿" + [head, ...rows].map((r) => r.map(esc).join(";")).join("\r\n");
@@ -122,6 +123,17 @@ export default async (req) => {
   }
 
   // Controle of een beheerderswachtwoord klopt
+  // Beheerlijst met achtergrondgegevens (e-mail, meetgegevens) voor ontdubbelen
+  if (req.method === "GET" && url.searchParams.get("admin") === "lijst") {
+    if (!isAdmin(req, url)) return json({ fout: "Geen toegang" }, 401);
+    return json((await allEntries()).map((e) => ({
+      ...publicView(e),
+      email: e.eigenaar?.email || e.contact?.email || "",
+      meta: e.meta || null,
+      gewijzigd: e.gewijzigd || null,
+    })));
+  }
+
   if (req.method === "GET" && url.searchParams.get("check") === "admin") {
     return isAdmin(req, url) ? json({ ok: true }) : json({ fout: "Geen toegang" }, 401);
   }
@@ -146,6 +158,16 @@ export default async (req) => {
     const positie = parsePositie(body.positie);
     const stakeholders = parseStakeholders(body.stakeholders);
 
+    const m = body.meta || {};
+    const meta = {
+      apparaat: clean(m.apparaat, 40),
+      sessie: clean(m.sessie, 40),
+      bron: clean(m.bron, 40) || "link",
+      volgnummer: Number.isInteger(m.volgnummer) ? Math.min(m.volgnummer, 999) : null,
+      invultijdSec: Number.isFinite(m.invultijdSec) ? Math.max(0, Math.min(Math.round(m.invultijdSec), 86400)) : null,
+      apparaatType: /Mobi|Android|iPhone/i.test(req.headers.get("user-agent") || "") ? "mobiel" : "desktop",
+    };
+
     const fouten = [];
     if (!naam) fouten.push("naam van de interventie");
     if (!eigenaar.naam) fouten.push("je naam");
@@ -160,7 +182,7 @@ export default async (req) => {
     const entry = {
       id: crypto.randomUUID(),
       aangemaakt: new Date().toISOString(),
-      naam, eigenaar, doel, verandering, status, opmerking, fases, positie, stakeholders,
+      naam, eigenaar, doel, verandering, status, opmerking, fases, positie, stakeholders, meta,
       contact: { naam: eigenaar.naam, organisatie: eigenaar.organisatie, email: eigenaar.email, toestemming: true },
     };
     await store().setJSON(entry.id, entry);

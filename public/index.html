@@ -185,6 +185,10 @@
   details.alt summary { cursor: pointer; font-weight: 700; color: var(--blue-dark); }
   .ip-tag { background: #efe9f6; color: #4b2f7a; }
   .status-tag { font-size: .8rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #eef0f1; color: #333; white-space: nowrap; }
+  .adm-dubbel { background: #fff8e6; border: 1px solid #f2d08a; border-radius: var(--radius); padding: 12px 14px; margin-bottom: 14px; }
+  .adm-dubbel:has(> p) { background: transparent; border: 0; padding: 0; }
+  .dubbel { padding: 8px 0; border-bottom: 1px solid #f2e2b8; }
+  .dubbel:last-child { border-bottom: 0; }
   .btn.small { padding: 6px 12px; font-size: .88rem; }
   .btn.danger { background: #b3261e; }
 </style>
@@ -452,6 +456,7 @@
           <div><label for="bulk-ond">Status</label><input type="text" id="bulk-ond" list="dl-status" placeholder="Plan, In uitvoering of Geïmplementeerd"></div>
           <button class="btn" type="button" id="bulk-apply">Toepassen op selectie</button>
         </div>
+        <div id="adm-dubbel" class="adm-dubbel"></div>
         <div id="adm-list"></div>
         <p style="margin-top:16px"><button class="btn ghost small" type="button" id="adm-logout">Uitloggen</button></p>
       </div>
@@ -705,6 +710,14 @@ document.getElementById("btn-terug").addEventListener("click", () => { msg.class
 form.addEventListener("submit", (e) => e.preventDefault());
 form.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.tagName === "INPUT" && e.target.type !== "checkbox" && e.target.type !== "radio") { e.preventDefault(); if (step < 3) document.getElementById("btn-verder").click(); } });
 
+// Achtergrondgegevens voor ontdubbelen (anoniem, geen persoonsgegevens)
+const rid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)).slice(0, 12);
+const APPARAAT = (() => { try { let a = localStorage.getItem("im-apparaat"); if (!a) { a = rid(); localStorage.setItem("im-apparaat", a); } return a; } catch { return rid(); } })();
+const SESSIE = rid();
+const BRON = new URLSearchParams(location.search).get("bron") || "link";
+let volgnummer = 0, startTijd = null;
+form.addEventListener("input", () => { if (!startTijd) startTijd = Date.now(); });
+
 function resetInterventie() {
   ["naam", "doel", "verandering", "opmerking"].forEach((id) => { document.getElementById(id).value = ""; });
   document.querySelectorAll('input[name="status"], input[name="fase"]').forEach((c) => { c.checked = false; });
@@ -724,6 +737,7 @@ async function verstuur(nogEen) {
     stakeholders: [...document.querySelectorAll(".sh-row[data-sh]")].map((r) => ({ abstract: r.querySelector(".sh-a").value, concreet: r.querySelector(".sh-c").value })).filter((x) => x.abstract.trim()),
     opmerking: val("opmerking"),
     website: document.getElementById("website").value,
+    meta: { apparaat: APPARAAT, sessie: SESSIE, bron: BRON, volgnummer: volgnummer + 1, invultijdSec: startTijd ? (Date.now() - startTijd) / 1000 : null },
   };
   const knoppen = [document.getElementById("btn-nog"), document.getElementById("btn-afronden")];
   knoppen.forEach((b) => { b.disabled = true; });
@@ -732,6 +746,7 @@ async function verstuur(nogEen) {
     const res = await r.json();
     if (!r.ok) throw new Error(res.fout || "Er ging iets mis.");
     const naam = payload.naam;
+    volgnummer++; startTijd = null;
     resetInterventie();
     await load();
     if (nogEen) {
@@ -1008,15 +1023,53 @@ document.getElementById("login").addEventListener("submit", async (e) => {
   else admMsg("Wachtwoord klopt niet.", false);
 });
 document.getElementById("adm-logout").addEventListener("click", () => { setToken(""); admMsg("Uitgelogd.", true); renderAdmin(); });
-function renderAdmin() {
+// Ontdubbelen: lijkt de naam op elkaar, of zelfde e-mail met vergelijkbare naam?
+const woorden = (t) => new Set(norm(t).replace(/[^a-z0-9à-ÿ ]/g, " ").split(/\s+/).filter((w) => w.length > 2));
+function lijktOp(a, b) {
+  const na = norm(a.naam), nb = norm(b.naam);
+  if (na === nb) return 1;
+  if (na.length > 4 && nb.length > 4 && (na.includes(nb) || nb.includes(na))) return 0.9;
+  const wa = woorden(a.naam), wb = woorden(b.naam);
+  const gedeeld = [...wa].filter((w) => wb.has(w)).length;
+  return gedeeld / Math.max(1, new Set([...wa, ...wb]).size);
+}
+function dubbelingen(lijst) {
+  const paren = [];
+  for (let i = 0; i < lijst.length; i++) for (let j = i + 1; j < lijst.length; j++) {
+    const a = lijst[i], b = lijst[j], sim = lijktOp(a, b);
+    const zelfdeMail = a.email && a.email.toLowerCase() === b.email?.toLowerCase();
+    const zelfdeApparaat = a.meta?.apparaat && a.meta.apparaat === b.meta?.apparaat;
+    const minuten = Math.abs(new Date(a.aangemaakt) - new Date(b.aangemaakt)) / 60000;
+    if (sim >= 0.6 || (sim >= 0.34 && (zelfdeMail || zelfdeApparaat))) {
+      const redenen = [`naam ${Math.round(sim * 100)}% gelijk`];
+      if (zelfdeMail) redenen.push("zelfde e-mail");
+      if (zelfdeApparaat) redenen.push("zelfde apparaat");
+      if (minuten < 60) redenen.push(`${Math.round(minuten)} min na elkaar`);
+      paren.push({ a, b, sim, redenen });
+    }
+  }
+  return paren.sort((x, y) => y.sim - x.sim);
+}
+const tijd = (iso) => iso ? new Date(iso).toLocaleString("nl-NL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+let adminData = [];
+async function renderAdmin() {
   const loggedIn = !!getToken();
   document.getElementById("login").hidden = loggedIn;
   document.getElementById("adm-panel").hidden = !loggedIn;
   if (!loggedIn) return;
+  try {
+    const r = await fetch(`${API}?admin=lijst`, { headers: { "x-admin-token": getToken() } });
+    if (r.status === 401) { setToken(""); return renderAdmin(); }
+    adminData = await r.json();
+  } catch { adminData = data; }
+  const paren = dubbelingen(adminData);
+  document.getElementById("adm-dubbel").innerHTML = paren.length
+    ? `<h3 style="margin:0 0 6px;font-size:1.05rem;color:var(--blue-head)">Mogelijke dubbelingen (${paren.length})</h3>` + paren.map((p) => `<div class="dubbel"><strong>${esc(p.a.naam)}</strong> <span class="hint">${tijd(p.a.aangemaakt)}${p.a.eigenaar?.naam ? ", " + esc(p.a.eigenaar.naam) : ""}</span><br><strong>${esc(p.b.naam)}</strong> <span class="hint">${tijd(p.b.aangemaakt)}${p.b.eigenaar?.naam ? ", " + esc(p.b.eigenaar.naam) : ""}</span><div class="hint">${p.redenen.join(" · ")}</div></div>`).join("")
+    : '<p class="hint">Geen mogelijke dubbelingen gevonden.</p>';
   const list = document.getElementById("adm-list");
-  list.innerHTML = data.map((d) => `<div class="admin-row" data-id="${d.id}">
+  list.innerHTML = adminData.map((d) => `<div class="admin-row" data-id="${d.id}">
       <input type="checkbox" class="adm-sel" aria-label="Selecteer ${esc(d.naam)}">
-      <span class="nm">${esc(d.naam)}</span>
+      <span class="nm">${esc(d.naam)}<br><span class="hint" style="font-weight:400">${tijd(d.aangemaakt)}${d.eigenaar?.naam ? " · " + esc(d.eigenaar.naam) : ""}${d.meta?.bron ? " · via " + esc(d.meta.bron) : ""}</span></span>
       <input type="text" class="adm-org" list="dl-org" value="${esc(eigLabel(d) === "Eigenaar onbekend" ? "" : eigLabel(d))}" aria-label="Organisatie">
       <input type="text" class="adm-st" list="dl-status" value="${esc(d.status)}" aria-label="Status">
       <button type="button" class="btn small adm-save">Opslaan</button>
