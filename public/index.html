@@ -148,6 +148,18 @@
   .admin-row .nm { font-weight: 600; font-size: .92rem; }
   .admin-bulk { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; margin-bottom: 14px; }
   @media (max-width: 760px) { .admin-row { grid-template-columns: auto 1fr; } .admin-bulk { grid-template-columns: 1fr; } }
+  .qr-card { text-align: center; }
+  .qr-sub { max-width: 560px; margin: 0 auto 18px; font-size: 1.05rem; }
+  .qr-img { width: min(70vw, 370px); height: auto; display: block; margin: 0 auto; image-rendering: pixelated; }
+  .qr-url { font-size: 1.4rem; font-weight: 800; color: var(--blue-dark); margin: 12px 0 18px; letter-spacing: .01em; }
+  .qr-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .qr-actions a.btn { text-decoration: none; }
+  .qr-card.present, .qr-card:fullscreen { position: fixed; inset: 0; z-index: 100; margin: 0; border: 0; border-radius: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #fff; }
+  .qr-card.present h2, .qr-card:fullscreen h2 { font-size: clamp(2rem, 5vw, 3.4rem); margin-bottom: 10px; }
+  .qr-card.present .qr-sub, .qr-card:fullscreen .qr-sub { font-size: clamp(1.1rem, 2.2vw, 1.6rem); max-width: 900px; }
+  .qr-card.present .qr-img, .qr-card:fullscreen .qr-img { width: min(62vh, 80vw); }
+  .qr-card.present .qr-url, .qr-card:fullscreen .qr-url { font-size: clamp(1.6rem, 3.5vw, 2.6rem); }
+  .qr-card.present .qr-actions, .qr-card.present .qr-hint, .qr-card:fullscreen .qr-actions, .qr-card:fullscreen .qr-hint { display: none; }
   .btn.small { padding: 6px 12px; font-size: .88rem; }
   .btn.danger { background: #b3261e; }
 </style>
@@ -168,6 +180,7 @@
       <button role="tab" id="tab-netwerk" aria-controls="netwerk" aria-selected="false">Netwerk</button>
       <button role="tab" id="tab-route" aria-controls="route" aria-selected="false">Procesroute</button>
       <button role="tab" id="tab-kaart" aria-controls="kaart" aria-selected="false">Stakeholderkaart</button>
+      <button role="tab" id="tab-qr" aria-controls="qr" aria-selected="false">QR-code</button>
       <button role="tab" id="tab-beheer" aria-controls="beheer" aria-selected="false" hidden>Beheer</button>
     </nav>
   </div></div>
@@ -321,6 +334,21 @@
       <div class="ramp" id="heat-ramp"></div>
       <div class="heat-wrap" id="heat-wrap"></div>
       <div class="detail-panel" id="heat-detail"></div>
+    </div>
+  </section>
+
+  <section id="qr" role="tabpanel" aria-labelledby="tab-qr" hidden>
+    <div class="card qr-card" id="qr-card">
+      <h2>Scan en vul in</h2>
+      <p class="qr-sub">Richt de camera van je telefoon op de code. Je komt direct bij het formulier om een interventie toe te voegen.</p>
+      <img src="/qr-toevoegen.svg" alt="QR-code naar het formulier op interventies.netlify.app" class="qr-img" width="370" height="370">
+      <p class="qr-url">interventies.netlify.app</p>
+      <p class="qr-actions">
+        <button type="button" class="btn" id="qr-full">Presentatiemodus</button>
+        <a class="btn secondary" href="/qr-toevoegen.png" download="qr-interventiematrix.png">Download PNG</a>
+        <a class="btn secondary" href="/qr-toevoegen.svg" download="qr-interventiematrix.svg">Download SVG</a>
+      </p>
+      <p class="hint qr-hint">Tip: zet de QR-code ook in je presentatie. Download hem hierboven of maak een schermafbeelding. Druk op Esc om de presentatiemodus te sluiten.</p>
     </div>
   </section>
 
@@ -834,11 +862,21 @@ document.getElementById("bulk-apply").addEventListener("click", async () => {
   } catch (err) { admMsg(err.message, false); }
 });
 
+// ---------- QR-code / presentatiemodus ----------
+const qrCard = document.getElementById("qr-card");
+document.getElementById("qr-full").addEventListener("click", async () => {
+  try { await qrCard.requestFullscreen(); }
+  catch { qrCard.classList.add("present"); } // fallback als volledig scherm niet mag
+});
+const sluitPresentatie = () => qrCard.classList.remove("present");
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") sluitPresentatie(); });
+qrCard.addEventListener("click", (e) => { if (qrCard.classList.contains("present") && e.target === qrCard) sluitPresentatie(); });
+
 // ---------- Start ----------
 addStakeholderRow();
 const start = location.hash.slice(1);
 if (start === "beheer" || getToken()) document.getElementById("tab-beheer").hidden = false;
-if (["over", "toevoegen", "matrix", "netwerk", "route", "kaart", "beheer"].includes(start)) show(start);
+if (["over", "toevoegen", "matrix", "netwerk", "route", "kaart", "qr", "beheer"].includes(start)) show(start);
 load();
 </script>
 </body>
